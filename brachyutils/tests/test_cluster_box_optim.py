@@ -323,7 +323,7 @@ def test_run_experiment_sequential():
 
     cbox_optim, optimized_plan = test_cluster_box_optim(
         num_decision_planes=num_decision_planes,
-        num_physical_catheters = initial_num_physical_catheters,
+        num_physical_catheters = max_num_physical_catheters,
         insertion_point_spacing_mm = insertion_point_spacing_mm,
         return_output=True,
         export_cluster_box=False,
