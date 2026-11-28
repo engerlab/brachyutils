@@ -24,7 +24,9 @@ def test_cluster_box_optim(
     return_output:bool = False,
     export_cluster_box:bool = False,
     run_optimization:bool = False,
-    solve_time_limit: float = 600.0):
+    solve_time_limit: float = 600.0,
+    generation_mode: str = "cvt",
+    ):
     dir_dicom = Path("data_test/prostate-glen-p1-dcm")
     outdir = Path("data_test/test_export_plan/prostate/clusterbox_optim")
     target_dose = 15
@@ -73,13 +75,14 @@ def test_cluster_box_optim(
     if num_physical_catheters is None:
         num_physical_catheters = 5
     if insertion_point_spacing_mm is None:
-        insertion_point_spacing_mm = 15
+        insertion_point_spacing_mm = 10
     config_cluster_box = Config_ClusterBox(
         num_physical_catheters=num_physical_catheters,
         insertion_point_spacing_mm=insertion_point_spacing_mm,
         num_decision_planes=num_decision_planes,
         config_catheter_rotation=config_catheter_rotation,
         box_margin_mm=5,
+        generation_mode=generation_mode,
     )
     dvh_metric_goals = {
         "D90%(CTV)": [">=", 100],
@@ -264,19 +267,19 @@ def test_modify_constraint():
 
 def test_run_experiment_sequential():
     outdir=Path("data_test/test_export_plan/prostate/clusterbox_optim")
-    max_num_physical_catheters = 17
+    max_num_physical_catheters = 18
     step_num_physical_catheters = 2
-    initial_num_physical_catheters = 13
-    num_decision_planes = 2
+    initial_num_physical_catheters = 6
+    num_decision_planes = 3
     insertion_point_spacing_mm = 5
     prob_catheter_deviation = 0
     prepandicular_catheters = False
     prescription_dose = 15
     config_catheter_rotation = Config_Catheter_Rotation(
-        x_angle_max=0,
-        x_angle_step=0,
-        y_angle_max=0,
-        y_angle_step=0,)
+        x_angle_max=8,
+        x_angle_step=4,
+        y_angle_max=8,
+        y_angle_step=4,)
     structure_names = ["CTV", "RECTUM", "URETHRA"]
     parameter_space = {}
     for name in structure_names:
@@ -327,6 +330,7 @@ def test_run_experiment_sequential():
         run_optimization=False,
         config_catheter_rotation=config_catheter_rotation,
         solve_time_limit=600.0,
+        generation_mode="cvt",
         )
 
     run_experiment_sequential(

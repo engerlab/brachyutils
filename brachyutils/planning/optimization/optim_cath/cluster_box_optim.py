@@ -301,6 +301,7 @@ class ClusterBoxOptim:
             oar_collision_margin_mm=config_cluster_box.oar_collision_margin_mm, 
             segment_collision_margin_mm=config_cluster_box.segment_collision_margin_mm, 
             box_margin_mm=config_cluster_box.box_margin_mm, 
+            generation_mode=config_cluster_box.generation_mode
             )
         return cluster_box
 
