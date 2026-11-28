@@ -1,5 +1,6 @@
 from glob import glob
 from pathlib import Path
+from time import time
 import numpy as np
 from trimesh import Trimesh
 
@@ -129,15 +130,20 @@ def test_cluster_box(
     insertion_point_spacing_mm = 5
     oar_collision_margin_mm = 4
     target_structure_names = ["CTV"]
-    config_catheter_rotation = Config_Catheter_Rotation()
+    config_catheter_rotation = Config_Catheter_Rotation(
+        x_anlge_max=8,
+        x_anlge_step=4,
+        y_anlge_max=8,
+        y_anlge_step=4,
+    )
     num_decision_planes=3
     rotation_angle_deg=0
     box_margin = 5
-    num_physical_catheters = 17
+    num_physical_catheters = 22
     if use_cvt:
         generation_mode = "cvt"
         outdir = "data_test/test_export_plan/prostate/clusterbox_cvt"
-
+    t0 = time()
     cc_box = ClusterBox(
         structure_dict = structure_dict,
         insertion_point_spacing_mm = insertion_point_spacing_mm,
@@ -150,8 +156,10 @@ def test_cluster_box(
         num_physical_catheters=num_physical_catheters,
         generation_mode=generation_mode,
     )
+    t1 = time()
     if export_to_ply:
         cc_box.to_ply(out_ply_dir=outdir)
+    print(f"ClusterBox generation time: {t1-t0:.2f} seconds")
 
     if return_box:
         return cc_box

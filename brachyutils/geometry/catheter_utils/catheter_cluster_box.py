@@ -218,7 +218,7 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
         1. Generate the segment clusters for the catheter box based on the user defined attributes.
         2. Ensure the number of physical catheters is less than the number of insertion points.
         """
-        if self.generation_mode is "tree":
+        if self.generation_mode == "tree":
             # # Initialize the catheter box 
             # # based on the structure dict, box rotation angle, insertion point spacing 
             _, self._plane_dict = generate_candidate_segments(
@@ -231,7 +231,7 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
                 bb_num_planes=self.num_decision_planes,
                 bb_margin_mm = self.box_margin_mm,
             )
-        elif self.generation_mode is "cvt":
+        elif self.generation_mode == "cvt":
             _, self._plane_dict = generate_candidate_segments_cvt(
                 mesh_dict=self.structure_dict,
                 insertion_point_spacing_mm=self.insertion_point_spacing_mm,
