@@ -620,7 +620,10 @@ def run_experiment_sequential(
 
         # # First set the new number of physical catheters
         cbox_optim.update_num_physical_catheters(
-            num_physical_catheters=num_phys_catheters)
+            num_physical_catheters=[
+                initial_num_physical_catheters,
+                num_phys_catheters,
+            ])
 
         # # add straight catheter constraint if needed
         num_bad_segments_depth_0 = 0
