@@ -470,8 +470,9 @@ problem is not solvable. if you figure it out, big ups!")
             digitization_points = []
             for cath in caths_on_chain:
                 for dwell in cath.dwells:
-                    dwell.index = indx_dwell
-                    new_dwells.append(dwell)
+                    dwell_dict = dwell.to_dict()
+                    dwell_dict['index'] = indx_dwell
+                    new_dwells.append(dwell_dict)
                     indx_dwell +=1
                 digitization_points.extend(cath.digitization_points)
             physical_catheter = Catheter(

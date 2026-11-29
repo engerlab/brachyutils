@@ -68,7 +68,7 @@ class DwellPosition(BaseModel):
     def name_id(self) -> str:
         return f"{self.catheter_index+1}_{self.index+1}_{self.angle}"
 
-    def weight(self, total_time: float) -> float:
+    def weight(self, total_time: float | None) -> float:
         r"""
         ### Purpose:
         - To calculate the weight of the dwell position relative to a total time.
@@ -82,6 +82,8 @@ class DwellPosition(BaseModel):
         ### Outputs:
         - float := the weight of the dwell position.
         """
+        if total_time == 0.0 or total_time is None:
+            return 0.0
         return self.time / total_time
 
     def to_dict(self, total_time:float=None) -> dict:

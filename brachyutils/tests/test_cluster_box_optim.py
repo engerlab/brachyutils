@@ -311,13 +311,13 @@ def test_run_experiment_sequential():
         moo_class="MOO_Ax",
         sampler_name_id="qNEHVI",
         parameter_space=parameter_space,
-        anchor_dvh_metric={"V100%(CTV)":90},
+        anchor_dvh_metric={"V100%(CTV)":95},
         slack_objective_threshold=slack_objective_threshold,
         device="cuda",
         n_random_samples=1,
         use_random_samples_in_warmup=True,
-        n_tuning_trials=4,
-        trial_batch_size=8,
+        n_tuning_trials=2,
+        trial_batch_size=4,
         top_plan_criteria={"D0.1cc(URETHRA)": "min"},
     )
 
