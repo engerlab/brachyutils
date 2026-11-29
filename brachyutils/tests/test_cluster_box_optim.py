@@ -81,8 +81,10 @@ def test_cluster_box_optim(
         insertion_point_spacing_mm=insertion_point_spacing_mm,
         num_decision_planes=num_decision_planes,
         config_catheter_rotation=config_catheter_rotation,
-        box_margin_mm=5,
+        box_margin_mm=3,
         generation_mode=generation_mode,
+        segment_collision_margin_mm=5,
+        oar_collision_margin_mm=4,
     )
     dvh_metric_goals = {
         "D90%(CTV)": [">=", 100],
@@ -268,8 +270,8 @@ def test_modify_constraint():
 def test_run_experiment_sequential():
     outdir=Path("data_test/test_export_plan/prostate/clusterbox_optim")
     max_num_physical_catheters = 18
-    step_num_physical_catheters = 2
-    initial_num_physical_catheters = 6
+    step_num_physical_catheters = 1
+    initial_num_physical_catheters = 8
     num_decision_planes = 3
     insertion_point_spacing_mm = 5
     prob_catheter_deviation = 0
@@ -288,7 +290,7 @@ def test_run_experiment_sequential():
                 prescription_dose,
                 prescription_dose*1.15
             ]
-            parameter_space[f"penalty_weight_hotspot({name})"] = [1, 500]
+            parameter_space[f"penalty_weight_hotspot({name})"] = [1, 1000]
             parameter_space[f"hotspot_threshold({name})"] = [1.5, 2]
             # parameter_space[f"penalty_weight_uniformity({name})"] = [1, 5]
             # parameter_space[f"penalty_weight_variance_time({name})"] = [1, 5]
@@ -311,12 +313,12 @@ def test_run_experiment_sequential():
         moo_class="MOO_Ax",
         sampler_name_id="qNEHVI",
         parameter_space=parameter_space,
-        anchor_dvh_metric={"V100%(CTV)":95},
+        anchor_dvh_metric={"V100%(CTV)":90},
         slack_objective_threshold=slack_objective_threshold,
         device="cuda",
         n_random_samples=1,
         use_random_samples_in_warmup=True,
-        n_tuning_trials=2,
+        n_tuning_trials=3,
         trial_batch_size=4,
         top_plan_criteria={"D0.1cc(URETHRA)": "min"},
     )
