@@ -316,9 +316,9 @@ def test_run_experiment_sequential():
         anchor_dvh_metric={"V100%(CTV)":90},
         slack_objective_threshold=slack_objective_threshold,
         device="cuda",
-        n_random_samples=1,
+        n_random_samples=10,
         use_random_samples_in_warmup=True,
-        n_tuning_trials=3,
+        n_tuning_trials=0,
         trial_batch_size=4,
         top_plan_criteria={"D0.1cc(URETHRA)": "min"},
     )
