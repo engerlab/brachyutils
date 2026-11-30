@@ -93,6 +93,7 @@ def _run(model: Model):
     - A function to run the optimizer. See `BrachyDwellTimeOptim.run` for details. 
     """
     model.reset(1)
+    model = model.copy() #XXX fact check that this is indeed helping as much as i think it does! 
     model.update()
     time_start = time.time()
     model.optimize()
