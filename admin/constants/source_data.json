@@ -33,7 +33,7 @@
     "isotope": "Se-75",
     "core" : "VSe2",
     "AKSA": 4.760e-8,
-    "AKHS": 0.561e-11
+    "AKHS": 0.562e-11
   },
   "BebigHDRCo": {
     "isotope": "Co-60",
@@ -44,8 +44,8 @@
   "BebigHDRIr_A852": {
     "isotope": "Ir-192",
     "core" : "G4_Ir",
-    "AKSA": null,
-    "AKHS": null
+    "AKSA": 9.904e-8,
+    "AKHS": 1.165e-11
   },
   "BebigHDRIr_GI192M11": {
     "isotope": "Ir-192",
@@ -56,8 +56,8 @@
   "SelectSeed": {
     "isotope": "I-125",
     "core" : "G4_I",
-    "AKSA": 2.072e-8,
-    "AKHS": null
+    "AKSA": 2.088e-8,
+    "AKHS": 3.609e-12
   },
   "BetaPatch": {
     "isotope": "Y-90",
