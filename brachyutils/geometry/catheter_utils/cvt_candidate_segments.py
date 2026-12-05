@@ -189,6 +189,12 @@ def generate_candidate_segments_cvt(
     ### Purpose:
     - CVT version of generate_candidate_segments. One catheter per insertion
       point, no branching: n catheters, each with (num_planes - 1) segments.
+    - Special case, bb_num_planes == 2 with angled catheters: 4 planes are
+      generated and the second is discarded, giving planes 0, 1, 2. Plane 0 gets
+      the ordinary CVT, plane 1 the constrained CVT, and each catheter is then
+      extended in a straight line to plane 2. The catheter is ONE segment from
+      plane 0 to plane 2; plane 1 is only used to place it and is not returned,
+      so decision_plane_dict holds the 2 requested planes.
 
     ### Inputs:
     - Same as generate_candidate_segments, plus:
@@ -219,14 +225,14 @@ def generate_candidate_segments_cvt(
         if hit:
             meshes_4_planes += [mesh_dict[n] for n in names]
 
-    num_planes_generated = kwargs.get("bb_num_planes", 2)    
-    # handle special case of 2 planes with angled catheters: 
-    # the second plane is a rectangle reachable from the first plane
-    if num_planes_generated == 2 and cfg.is_angled:
+    num_planes_generated = kwargs.get("bb_num_planes", 2)
+    # Special case, 2 planes with angled catheters: generate 4 planes and drop the
+    # second one -> planes 0, 1, 2. CVT on plane 0, constrained CVT on plane 1,
+    # then each catheter is extended in a straight line to plane 2. The final
+    # segment runs from plane 0 to plane 2.
+    drop_2nd_plane = num_planes_generated == 2 and cfg.is_angled
+    if drop_2nd_plane:
         num_planes_generated = 4
-        drop_2nd_plane = True
-    else:
-        drop_2nd_plane = False
 
     plane_dict = obb_planes(
         meshes_4_planes,
@@ -234,11 +240,16 @@ def generate_candidate_segments_cvt(
         rotation_angle_deg=kwargs.get("bb_rotation_angle_deg", 0),
         num_planes=num_planes_generated,
     )
-    if drop_2nd_plane:
-        del plane_dict[1]
-        plane_dict = {k - 1 if k > 1 else k: v for k, v in plane_dict.items()}
-
     planes = list(plane_dict.values())
+    if drop_2nd_plane:
+        keys = list(plane_dict)
+        planes = [planes[0], planes[2], planes[3]]          # planes 0, 1, 2
+        # plane 1 only guides the CVT; return the first and last plane
+        planes[2].depth = 1
+        plane_dict = {keys[0]: planes[0], keys[1]: planes[2]}
+        n_last = normalize(planes[2].normal)
+        o_last = np.asarray(planes[2].origin, dtype=float)
+
     oar_meshes = [m for k, m in mesh_dict.items() if k not in target_structure_names]
     margin = max(oar_danger_dist_mm - catheter_radius_mm, 0.0)
     oar_tree = (cKDTree(np.vstack([m.vertices for m in oar_meshes]))
@@ -259,7 +270,9 @@ def generate_candidate_segments_cvt(
     alive = np.ones(n, dtype=bool)
 
     # --- deeper planes: one constrained-CVT landing point per catheter ---
-    for k in range(len(planes) - 1):
+    # in the special case only plane 1 gets a CVT; plane 2 is reached by extension
+    num_cvt_steps = 1 if drop_2nd_plane else len(planes) - 1
+    for k in range(num_cvt_steps):
         pl, nxt = planes[k], planes[k + 1]
         ctx = _plane_samples(nxt, target_meshes, oar_meshes, oar_tree,
                              margin, num_physical_catheters)
@@ -278,7 +291,7 @@ def generate_candidate_segments_cvt(
         lo, hi = c2d - hw, c2d + hw
         gens = _constrained_lloyd(S, c2d.copy(), lo, hi, iters=cvt_iters)
 
-        taken = []
+        taken, taken_ext = [], []
         for r, i in enumerate(idx):
             in_box = np.all((S >= lo[r] - ctx["h"]) & (S <= hi[r] + ctx["h"]), axis=1)
             cand = S[in_box]
@@ -286,26 +299,49 @@ def generate_candidate_segments_cvt(
                 alive[i] = False
                 continue
             order = np.argsort(np.linalg.norm(cand - gens[r], axis=1))
-            chosen = None
+            chosen, p2 = None, None
             for c in cand[order[:max_snap_candidates]]:
                 p1 = o + c[0] * xa + c[1] * ya
                 if taken and np.min(np.linalg.norm(np.array(taken) - p1, axis=1)) \
                         < insertion_point_spacing_mm:
                     continue
+                if drop_2nd_plane:
+                    # extend the line plane 0 -> plane 1 straight to plane 2;
+                    # the whole segment plane 0 -> plane 2 must be valid
+                    p0 = chains[i][-1]
+                    d = p1 - p0
+                    den = d @ n_last
+                    if abs(den) < 1e-9:
+                        continue
+                    p2 = p0 + d * (((o_last - p0) @ n_last) / den)
+                    if taken_ext and np.min(np.linalg.norm(np.array(taken_ext) - p2, axis=1)) \
+                            < insertion_point_spacing_mm:
+                        continue
+                    if line_is_invalid(p0, p2, oar_meshes, margin, 0, []):
+                        continue
                 # depth=0 skips the parent check; chaining holds by construction
-                if not line_is_invalid(chains[i][-1], p1, oar_meshes, margin, 0, []):
-                    chosen = p1
-                    break
+                elif line_is_invalid(chains[i][-1], p1, oar_meshes, margin, 0, []):
+                    continue
+                chosen = p1
+                break
             if chosen is None:
                 alive[i] = False
             else:
                 chains[i].append(chosen)
                 taken.append(chosen)
+                if drop_2nd_plane:
+                    chains[i].append(p2)
+                    taken_ext.append(p2)
         print(f"Plane {k + 1}: {alive.sum()}/{n} catheters still alive")
+        if drop_2nd_plane:
+            print(f"Plane {k + 2}: {alive.sum()}/{n} catheters extended in a straight line")
 
     # --- assemble per-plane segment_lines in chain order ---
+    if drop_2nd_plane:
+        # one segment per catheter: plane 0 -> plane 2 (drop the plane 1 point)
+        chains = [[c[0], c[2]] if len(c) == 3 else c[:1] for c in chains]
+        planes = list(plane_dict.values())
     n_planes = len(planes)
-    # keep = chains
     keep = ([c for c in chains if len(c) == n_planes] if drop_incomplete_chains
             else [c for c in chains if len(c) > 1])
     digitization_pairs = []
