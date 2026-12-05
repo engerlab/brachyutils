@@ -218,14 +218,27 @@ def generate_candidate_segments_cvt(
         hit, names = cm.in_collision_single(tm, return_names=True)
         if hit:
             meshes_4_planes += [mesh_dict[n] for n in names]
+
+    num_planes_generated = kwargs.get("bb_num_planes", 2)    
+    # handle special case of 2 planes with angled catheters: 
+    # the second plane is a rectangle reachable from the first plane
+    if num_planes_generated == 2 and cfg.is_angled:
+        num_planes_generated = 4
+        drop_2nd_plane = True
+    else:
+        drop_2nd_plane = False
+
     plane_dict = obb_planes(
         meshes_4_planes,
         margin_mm=kwargs.get("bb_margin_mm", 10.0),
         rotation_angle_deg=kwargs.get("bb_rotation_angle_deg", 0),
-        num_planes=kwargs.get("bb_num_planes", 2),
+        num_planes=num_planes_generated,
     )
-    planes = list(plane_dict.values())
+    if drop_2nd_plane:
+        del plane_dict[1]
+        plane_dict = {k - 1 if k > 1 else k: v for k, v in plane_dict.items()}
 
+    planes = list(plane_dict.values())
     oar_meshes = [m for k, m in mesh_dict.items() if k not in target_structure_names]
     margin = max(oar_danger_dist_mm - catheter_radius_mm, 0.0)
     oar_tree = (cKDTree(np.vstack([m.vertices for m in oar_meshes]))
@@ -292,6 +305,7 @@ def generate_candidate_segments_cvt(
 
     # --- assemble per-plane segment_lines in chain order ---
     n_planes = len(planes)
+    # keep = chains
     keep = ([c for c in chains if len(c) == n_planes] if drop_incomplete_chains
             else [c for c in chains if len(c) > 1])
     digitization_pairs = []

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 from numpy.typing import ArrayLike
 from typing import List, Tuple, Dict, Literal
 
@@ -21,6 +21,12 @@ sweeps -x_angle_max to +x_angle_max. 0 means parallel to normal, 90 means perpen
     y_angle_max: float = Field(default=0, description="half-width angle away from normal rotating around x axis (degrees); \
 sweeps -y_angle_max to +y_angle_max.")
     y_angle_step: float = Field(default=0, description="anterior-posterior (ap) angle increment (degrees)")
+
+    @computed_field
+    def is_angled(self) -> bool:
+        return (
+            self.x_angle_max > 0
+            or self.y_angle_max > 0)
 
 class Decision_Plane(BaseModel):
     r"""
