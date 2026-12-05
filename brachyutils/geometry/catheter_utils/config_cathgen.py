@@ -15,12 +15,12 @@ class Config_Catheter_Rotation(BaseModel):
     sweeps -y_angle_max to +y_angle_max.
     - `y_angle_step`  : ap angle increment (degrees)
     """
-    x_angle_max: float = Field(default=10, description="  half-wdith angle away from normal rotating around y axis (degrees);\
+    x_angle_max: float = Field(default=0, description="  half-wdith angle away from normal rotating around y axis (degrees);\
 sweeps -x_angle_max to +x_angle_max. 0 means parallel to normal, 90 means perpendicular to normal.")
-    x_angle_step: float = Field(default=10, description="right-left angle increment (degrees)")
-    y_angle_max: float = Field(default=10, description="half-width angle away from normal rotating around x axis (degrees); \
+    x_angle_step: float = Field(default=0, description="right-left angle increment (degrees)")
+    y_angle_max: float = Field(default=0, description="half-width angle away from normal rotating around x axis (degrees); \
 sweeps -y_angle_max to +y_angle_max.")
-    y_angle_step: float = Field(default=10, description="anterior-posterior (ap) angle increment (degrees)")
+    y_angle_step: float = Field(default=0, description="anterior-posterior (ap) angle increment (degrees)")
 
 class Decision_Plane(BaseModel):
     r"""
