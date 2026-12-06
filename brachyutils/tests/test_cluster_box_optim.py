@@ -441,10 +441,10 @@ if __name__ == "__main__":
     print("Testing cluster box optimization")
     # test_get_geometric_constraints()
     config_catheter_rotation = Config_Catheter_Rotation(
-        x_angle_max=10,
+        x_angle_max=0,
         x_angle_step=0,
-        y_angle_max=10,
-        y_angle_step=8,
+        y_angle_max=0,
+        y_angle_step=0,
     )
     t0 = time()
     test_cluster_box_optim(
@@ -454,7 +454,7 @@ if __name__ == "__main__":
         run_optimization=False,
         insertion_point_spacing_mm=5,
         return_output=False,
-        num_physical_catheters=22,
+        num_physical_catheters=30,
         generation_mode="cvt",
     )
     t1 = time()
