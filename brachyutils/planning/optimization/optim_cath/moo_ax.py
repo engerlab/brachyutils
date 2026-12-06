@@ -161,6 +161,8 @@ but it should be one of {self._valid_parameter_names}")
             self.set_tuner()
 
     def run_trials(self, n_trials: int, batch_size: int = 1):
+        if n_trials < 1:
+            return
         if self.sampler_name_id == "qNEHVI":
             nodes = [
                 GenerationStep(

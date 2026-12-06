@@ -24,7 +24,9 @@ def test_cluster_box_optim(
     return_output:bool = False,
     export_cluster_box:bool = False,
     run_optimization:bool = False,
-    solve_time_limit: float = 600.0):
+    solve_time_limit: float = 600.0,
+    generation_mode: str = "cvt",
+    ):
     dir_dicom = Path("data_test/prostate-glen-p1-dcm")
     outdir = Path("data_test/test_export_plan/prostate/clusterbox_optim")
     target_dose = 15
@@ -73,13 +75,16 @@ def test_cluster_box_optim(
     if num_physical_catheters is None:
         num_physical_catheters = 5
     if insertion_point_spacing_mm is None:
-        insertion_point_spacing_mm = 15
+        insertion_point_spacing_mm = 10
     config_cluster_box = Config_ClusterBox(
         num_physical_catheters=num_physical_catheters,
         insertion_point_spacing_mm=insertion_point_spacing_mm,
         num_decision_planes=num_decision_planes,
         config_catheter_rotation=config_catheter_rotation,
-        box_margin_mm=5,
+        box_margin_mm=3,
+        generation_mode=generation_mode,
+        segment_collision_margin_mm=5,
+        oar_collision_margin_mm=4,
     )
     dvh_metric_goals = {
         "D90%(CTV)": [">=", 100],
@@ -264,19 +269,19 @@ def test_modify_constraint():
 
 def test_run_experiment_sequential():
     outdir=Path("data_test/test_export_plan/prostate/clusterbox_optim")
-    max_num_physical_catheters = 17
-    step_num_physical_catheters = 2
-    initial_num_physical_catheters = 13
-    num_decision_planes = 2
+    max_num_physical_catheters = 18
+    step_num_physical_catheters = 1
+    initial_num_physical_catheters = 8
+    num_decision_planes = 3
     insertion_point_spacing_mm = 5
     prob_catheter_deviation = 0
     prepandicular_catheters = False
     prescription_dose = 15
     config_catheter_rotation = Config_Catheter_Rotation(
-        x_angle_max=0,
-        x_angle_step=0,
-        y_angle_max=0,
-        y_angle_step=0,)
+        x_angle_max=8,
+        x_angle_step=4,
+        y_angle_max=8,
+        y_angle_step=4,)
     structure_names = ["CTV", "RECTUM", "URETHRA"]
     parameter_space = {}
     for name in structure_names:
@@ -285,7 +290,7 @@ def test_run_experiment_sequential():
                 prescription_dose,
                 prescription_dose*1.15
             ]
-            parameter_space[f"penalty_weight_hotspot({name})"] = [1, 500]
+            parameter_space[f"penalty_weight_hotspot({name})"] = [1, 1000]
             parameter_space[f"hotspot_threshold({name})"] = [1.5, 2]
             # parameter_space[f"penalty_weight_uniformity({name})"] = [1, 5]
             # parameter_space[f"penalty_weight_variance_time({name})"] = [1, 5]
@@ -311,22 +316,23 @@ def test_run_experiment_sequential():
         anchor_dvh_metric={"V100%(CTV)":90},
         slack_objective_threshold=slack_objective_threshold,
         device="cuda",
-        n_random_samples=1,
+        n_random_samples=10,
         use_random_samples_in_warmup=True,
-        n_tuning_trials=4,
-        trial_batch_size=8,
+        n_tuning_trials=0,
+        trial_batch_size=4,
         top_plan_criteria={"D0.1cc(URETHRA)": "min"},
     )
 
     cbox_optim, optimized_plan = test_cluster_box_optim(
         num_decision_planes=num_decision_planes,
-        num_physical_catheters = initial_num_physical_catheters,
+        num_physical_catheters = max_num_physical_catheters,
         insertion_point_spacing_mm = insertion_point_spacing_mm,
         return_output=True,
         export_cluster_box=False,
         run_optimization=False,
         config_catheter_rotation=config_catheter_rotation,
         solve_time_limit=600.0,
+        generation_mode="cvt",
         )
 
     run_experiment_sequential(
@@ -435,30 +441,31 @@ if __name__ == "__main__":
     print("Testing cluster box optimization")
     # test_get_geometric_constraints()
     config_catheter_rotation = Config_Catheter_Rotation(
-        x_angle_max=8,
-        x_angle_step=16,
-        y_angle_max=8,
-        y_angle_step=8,
+        x_angle_max=0,
+        x_angle_step=0,
+        y_angle_max=0,
+        y_angle_step=0,
     )
-    # t0 = time()
-    # test_cluster_box_optim(
-    #     num_decision_planes=3,
-    #     config_catheter_rotation=config_catheter_rotation,
-    #     export_cluster_box=True,
-    #     run_optimization=False,
-    #     insertion_point_spacing_mm=10,
-    #     return_output=False,
-    #     num_physical_catheters=[10, 14],
-    # )
-    # t1 = time()
-    # print("--------")
-    # print("time for the entire pipeline")
-    # print(t1-t0)
+    t0 = time()
+    test_cluster_box_optim(
+        num_decision_planes=2,
+        config_catheter_rotation=config_catheter_rotation,
+        export_cluster_box=True,
+        run_optimization=False,
+        insertion_point_spacing_mm=5,
+        return_output=False,
+        num_physical_catheters=30,
+        generation_mode="cvt",
+    )
+    t1 = time()
+    print("--------")
+    print("time for the entire pipeline")
+    print(t1-t0)
     # test_constraint_catheter_number()
     # test_constraint_uniqueness()
     # test_constraint_collision()
     # test_constraint_continuity()
     # test_modify_constraint()
-    test_run_experiment_sequential()
+    # test_run_experiment_sequential()
     # test_disturbe_catheter_table()
     # test_get_physical_catheter_tabel()

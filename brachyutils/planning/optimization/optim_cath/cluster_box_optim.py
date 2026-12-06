@@ -301,6 +301,7 @@ class ClusterBoxOptim:
             oar_collision_margin_mm=config_cluster_box.oar_collision_margin_mm, 
             segment_collision_margin_mm=config_cluster_box.segment_collision_margin_mm, 
             box_margin_mm=config_cluster_box.box_margin_mm, 
+            generation_mode=config_cluster_box.generation_mode
             )
         return cluster_box
 
@@ -469,8 +470,9 @@ problem is not solvable. if you figure it out, big ups!")
             digitization_points = []
             for cath in caths_on_chain:
                 for dwell in cath.dwells:
-                    dwell.index = indx_dwell
-                    new_dwells.append(dwell)
+                    dwell_dict = dwell.to_dict()
+                    dwell_dict['index'] = indx_dwell
+                    new_dwells.append(dwell_dict)
                     indx_dwell +=1
                 digitization_points.extend(cath.digitization_points)
             physical_catheter = Catheter(
@@ -687,7 +689,7 @@ def run_experiment_sequential(
         # # Pass it to MOO and get acceptance rate as well as
         # other metrics The final solution is the one with
         # lowest dose to urethra.
-        best_solution, acceptance_rate, time_optim_moo = _run_moo_timed(
+        best_solution, acceptance_rate, time_weight_tuning = _run_moo_timed(
             cbox_optim=cbox_optim,
             config_moo=config_moo,
         )
@@ -707,7 +709,7 @@ def run_experiment_sequential(
             physical_catheters_used=physical_catheters_used,
             acceptance_rate=acceptance_rate,
             time_optim_catheters=time_optim_catheters,
-            time_optim_moo=time_optim_moo,
+            time_weight_tuning=time_weight_tuning,
             best_solution=best_solution,
             cbox_optim=cbox_optim,
         )
@@ -1117,7 +1119,7 @@ def _record_iteration_results(
     physical_catheters_used: int,
     acceptance_rate: float,
     time_optim_catheters: float,
-    time_optim_moo: float,
+    time_weight_tuning: float,
     best_solution,
     cbox_optim,
 ) -> None:
@@ -1130,7 +1132,7 @@ def _record_iteration_results(
             "num_physical_catheters": physical_catheters_used,
             "acceptance_rate": acceptance_rate,
             "time_optim_catheters": time_optim_catheters,
-            "time_optim_moo": time_optim_moo,
+            "time_weight_tuning": time_weight_tuning,
         }),
         best_solution,
     ]))

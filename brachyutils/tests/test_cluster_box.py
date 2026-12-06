@@ -1,5 +1,6 @@
 from glob import glob
 from pathlib import Path
+from time import time
 import numpy as np
 from trimesh import Trimesh
 
@@ -121,18 +122,28 @@ def test_gen_catheter_table_from_contours():
 
 def test_cluster_box(
     return_box:bool=False,
-    export_to_ply:bool=False):
+    export_to_ply:bool=False,
+    use_cvt:bool=False
+    ):
     outdir = "data_test/test_export_plan/prostate/clusterbox"
     structure_dict = get_test_structure_meshes()
-    insertion_point_spacing_mm = 15
-    oar_collision_margin_mm = 5
+    insertion_point_spacing_mm = 5
+    oar_collision_margin_mm = 4
     target_structure_names = ["CTV"]
-    config_catheter_rotation = Config_Catheter_Rotation()
+    config_catheter_rotation = Config_Catheter_Rotation(
+        x_anlge_max=8,
+        x_anlge_step=4,
+        y_anlge_max=8,
+        y_anlge_step=4,
+    )
     num_decision_planes=3
-    rotation_angle_deg=12
+    rotation_angle_deg=0
     box_margin = 5
-    num_physical_catheters = 5
-
+    num_physical_catheters = 22
+    if use_cvt:
+        generation_mode = "cvt"
+        outdir = "data_test/test_export_plan/prostate/clusterbox_cvt"
+    t0 = time()
     cc_box = ClusterBox(
         structure_dict = structure_dict,
         insertion_point_spacing_mm = insertion_point_spacing_mm,
@@ -143,13 +154,16 @@ def test_cluster_box(
         rotation_angle_deg=rotation_angle_deg,
         box_margin_mm=box_margin,
         num_physical_catheters=num_physical_catheters,
+        generation_mode=generation_mode,
     )
+    t1 = time()
     if export_to_ply:
         cc_box.to_ply(out_ply_dir=outdir)
+    print(f"ClusterBox generation time: {t1-t0:.2f} seconds")
 
     if return_box:
         return cc_box
-    
+
 def test_catheter_table_from_clusterbox():
     cc_box = test_cluster_box(True)
     cath_table = cc_box.catheter_table
@@ -206,10 +220,14 @@ if __name__ == "__main__":
     # test_get_segment_lines()
     # test_generate_candidate_segments()
     # test_gen_catheter_table_from_contours()
-    # test_cluster_box()
+    test_cluster_box(
+        return_box=False,
+        export_to_ply=True,
+        use_cvt=True
+    )
     # test_catheter_table_from_clusterbox()
     # test_all_segment_dict()
     # test_cluster_getitem()
     # test_cluster_box_getitem()
     # test_get_parent_segments()
-    test_get_colliding_segments()
+    # test_get_colliding_segments()
