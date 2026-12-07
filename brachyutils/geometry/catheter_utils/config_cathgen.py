@@ -67,6 +67,9 @@ class Config_ClusterBox(BaseModel):
     - `oar_collision_margin_mm`: float := the collision margin between catheter segments and organs at risk (OARs) (mm).
     - `segment_collision_margin_mm`: float := the collision margin between catheter segments (mm). Measured as center of the catheter segments.
     - `box_margin_mm`: float := The margin between the box boundaries and the OARs
+    - `generation_mode`: Literal["tree", "cvt"] := The mode of generating the catheter box. 
+    'tree' mode generates a tree structure of segments on a grid according to `insesrtion_point_spacing_mm`,
+    while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.
     """
     num_physical_catheters: int | List[int] = Field(default=1, description="the number of physical \
 catheters to be inserted. Provide a single int for equality or [low, high] for a range.")
@@ -87,7 +90,7 @@ catheter segments and organs at risk (OARs) (mm).")
     segment_collision_margin_mm: float = Field(default=5, description="the collision margin between \
 catheter segments (mm). Measured as center of the catheter segments.")
     box_margin_mm: float = Field(default=0, description="The margin between the box boundaries and the OARs")
-    generation_mode: Literal["tree", "cvt"] = Field("tree", description="The mode of generating the catheter box. \
+    generation_mode: Literal["tree", "cvt"] = Field("cvt", description="The mode of generating the catheter box. \
 'tree' mode generates a tree structure of segments on a grid according to `insesrtion_point_spacing_mm`, \
 while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
     cvt_iters: int = Field(default=60, description="The number of iterations for the CVT algorithm.")
