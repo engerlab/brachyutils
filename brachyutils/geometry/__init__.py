@@ -15,7 +15,7 @@ __all__ = [
     "write_applicator_list",
     "load_applicator_list",
     "Config_ClusterBox",
-    
+    "Config_Catheter_Rotation"
 ]
 # trunk-ignore(ruff/F401)
 from .phantom_utils import BrachyPhantom
