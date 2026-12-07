@@ -25,7 +25,7 @@ PROX_SAMPLES   = 40     # samples along each line for proximity check
 def obb_planes(
     meshes: list | dict,
     margin_mm: float = 10.0,
-    rotation_angle_deg: float = 0,
+    box_rotation_deg: float = 0,
     num_planes: int = 2,
 ) -> dict:
     """
@@ -38,7 +38,7 @@ def obb_planes(
     ### Inputs:
     - meshes: list of trimesh.Trimesh objects to fit the box around.
     - margin_mm: float = 10.0 := margin around the meshes (mm).
-    - rotation_angle_deg: float = 0 := rotation angle around the world X axis (degrees).
+    - box_rotation_deg: float = 0 := rotation angle around the world X axis (degrees).
       This value should be less than 15 degrees.
     - num_planes: int = 2 := number of decision planes to define in the catheter box.
       At least there are 2 planes: inferior plane and superior plane.
@@ -46,9 +46,9 @@ def obb_planes(
     ### Outputs:
     - decision_plane_dict : dict mapping plane indices to their origin, normal, and box transform
     """
-    if np.abs(rotation_angle_deg) > 15:
+    if np.abs(box_rotation_deg) > 15:
         raise ValueError(
-            "rotation_angle_deg should be less than 15 degrees to avoid excessive distortion of the catheter box."
+            "box_rotation_deg should be less than 15 degrees to avoid excessive distortion of the catheter box."
         )
     if margin_mm < 0:
         raise ValueError("margin_mm must be non-negative.")
@@ -70,7 +70,7 @@ def obb_planes(
     rotation_axis = np.array([1.0, 0.0, 0.0], dtype=float)
 
     # 3-4. Negated rotation about that axis through the center
-    angle_rad = np.deg2rad(rotation_angle_deg)
+    angle_rad = np.deg2rad(box_rotation_deg)
     T_neg = trimesh.transformations.rotation_matrix(
         angle=-angle_rad,
         direction=rotation_axis,
@@ -300,7 +300,7 @@ def generate_candidate_segments(
     decision_plane_dict = obb_planes(
         meshes_4_planes,
         margin_mm = kwargs.get("bb_margin_mm", 10.0),
-        rotation_angle_deg = kwargs.get("bb_rotation_angle_deg", 0),
+        box_rotation_deg = kwargs.get("bb_box_rotation_deg", 0),
         num_planes = kwargs.get("bb_num_planes", 2),
         )
 

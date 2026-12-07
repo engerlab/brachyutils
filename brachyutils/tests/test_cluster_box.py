@@ -31,7 +31,7 @@ def test_obb_planes(return_planes=False):
     decision_plane_dict = obb_planes(
     meshes = mesh_dict,
     margin_mm = 5,
-    rotation_angle_deg = 14,
+    box_rotation_deg = 14,
     num_planes = 2,
     )
     decision_planes_to_ply(
@@ -79,7 +79,7 @@ def test_generate_candidate_segments():
         target_structures=["CTV"],
         Config_Catheter_Rotation=Config_Catheter_Rotation(),
         bb_margin_mm = 5,
-        bb_rotation_angle_deg = 12,
+        bb_box_rotation_deg = 12,
         bb_num_planes = 3,
     )
     decision_planes_to_ply(
@@ -137,7 +137,7 @@ def test_cluster_box(
         y_anlge_step=4,
     )
     num_decision_planes=3
-    rotation_angle_deg=0
+    box_rotation_deg=0
     box_margin = 5
     num_physical_catheters = 22
     if use_cvt:
@@ -151,7 +151,7 @@ def test_cluster_box(
         target_structure_names = target_structure_names,
         config_catheter_rotation = config_catheter_rotation,
         num_decision_planes=num_decision_planes,
-        rotation_angle_deg=rotation_angle_deg,
+        box_rotation_deg=box_rotation_deg,
         box_margin_mm=box_margin,
         num_physical_catheters=num_physical_catheters,
         generation_mode=generation_mode,

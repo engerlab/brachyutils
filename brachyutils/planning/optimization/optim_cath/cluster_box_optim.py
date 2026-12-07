@@ -294,7 +294,7 @@ class ClusterBoxOptim:
             structure_dict=mesh_dict,
             target_structure_names=target_structure_names,
             num_physical_catheters=config_cluster_box.num_physical_catheters, 
-            rotation_angle_deg=config_cluster_box.rotation_angle_deg, 
+            box_rotation_deg=config_cluster_box.box_rotation_deg, 
             insertion_point_spacing_mm=config_cluster_box.insertion_point_spacing_mm, 
             num_decision_planes=config_cluster_box.num_decision_planes, 
             config_catheter_rotation=config_cluster_box.config_catheter_rotation,

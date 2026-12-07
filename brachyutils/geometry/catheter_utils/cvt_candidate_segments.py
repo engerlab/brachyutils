@@ -203,7 +203,7 @@ def generate_candidate_segments_cvt(
     - cvt_iters: Lloyd iterations.
     - max_snap_candidates: alternative landing points tried when the CVT point is invalid.
     - drop_incomplete_chains: drop catheters that cannot reach the last plane.
-    - kwargs: bb_margin_mm, bb_rotation_angle_deg, bb_num_planes.
+    - kwargs: bb_margin_mm, bb_box_rotation_deg, bb_num_planes.
 
     ### Outputs:
     - (digitization_pairs, decision_plane_dict); each plane's segment_lines is filled.
@@ -237,7 +237,7 @@ def generate_candidate_segments_cvt(
     plane_dict = obb_planes(
         meshes_4_planes,
         margin_mm=kwargs.get("bb_margin_mm", 10.0),
-        rotation_angle_deg=kwargs.get("bb_rotation_angle_deg", 0),
+        box_rotation_deg=kwargs.get("bb_box_rotation_deg", 0),
         num_planes=num_planes_generated,
     )
     planes = list(plane_dict.values())

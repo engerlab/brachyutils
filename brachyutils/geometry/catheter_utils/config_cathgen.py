@@ -60,7 +60,7 @@ class Config_ClusterBox(BaseModel):
     ### Attributes:
     - `num_physical_catheters`: int := the number of physical catheters to be inserted.
         provide a single int for equality or [low, high] for a range.
-    - `rotation_angle_deg`: float := the rotation angle of the catheter box around the right left (X) axis (degrees).
+    - `box_rotation_deg`: float := the rotation angle of the catheter box around the right left (X) axis (degrees).
     - `insertion_point_spacing_mm`: float := the spacing between adjacent catheter insertion points on the bottom plane (mm).
     - `num_decision_planes`: int := the number of decision planes to be defined in the catheter box.
     - `config_catheter_rotation`: Dict[str, Config_Catheter_Rotation] | Config_Catheter_Rotation | None := The angle configuartion for each insertion point. If a single Config_Catheter_Rotation is provided, it will be applied to all insertion points. If None, the default Config_Catheter_Rotation() will be applied to all insertion points.
@@ -73,7 +73,7 @@ class Config_ClusterBox(BaseModel):
     """
     num_physical_catheters: int | List[int] = Field(default=1, description="the number of physical \
 catheters to be inserted. Provide a single int for equality or [low, high] for a range.")
-    rotation_angle_deg: float = Field(default=0, description="the rotation angle of the catheter box \
+    box_rotation_deg: float = Field(default=0, description="the rotation angle of the catheter box \
 around the right left (X) axis (degrees).")
     insertion_point_spacing_mm: float = Field(default=10, description="the spacing between adjacent \
 catheter insertion points on the bottom plane (mm).")
