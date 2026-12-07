@@ -14,6 +14,8 @@ __all__ = [
     "load_applicator_materials",
     "write_applicator_list",
     "load_applicator_list",
+    "Config_ClusterBox",
+    
 ]
 # trunk-ignore(ruff/F401)
 from .phantom_utils import BrachyPhantom
