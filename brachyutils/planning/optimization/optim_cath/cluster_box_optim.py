@@ -5,7 +5,7 @@ from pathlib import Path
 from brachyutils.geometry.catheter_utils.catheter_cluster_box import ClusterBox
 from brachyutils.geometry.catheter_utils import CatheterTable, Catheter
 from brachyutils.planning.optimization.optim_configs import Constraint_Config
-from brachyutils.planning.plan_utils import BrachyPlan
+from brachyutils.brachy_types import BrachyPlan
 from brachyutils.dose.dose_generation_utils import RapidBrachyTG43 
 from brachyutils.planning.optimization.optim_cath.dosimetric_gurobi import CatheterTableOptim_Gurobi 
 from brachyutils.geometry.catheter_utils.config_cathgen import Config_ClusterBox

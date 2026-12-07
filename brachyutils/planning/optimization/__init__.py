@@ -13,6 +13,7 @@ __all__ = [
     "MOO_Ax",
     "MOO_Optuna",
     "run_moo",
+    "ClusterBoxOptim"
 ]
 
 # trunk-ignore(ruff/F401)

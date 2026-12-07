@@ -8,6 +8,7 @@ __all__ = [
     "MOO_Ax",
     "MOO_Optuna",
     "run_moo",
+    "ClusterBoxOptim"
 ]
 
 from .dosimetric_gurobi import (
@@ -26,4 +27,8 @@ from .moo_ax import(
 
 from .moo_optuna import(
     MOO_Optuna
+)
+
+from .cluster_box_optim import (
+    ClusterBoxOptim
 )
