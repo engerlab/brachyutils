@@ -229,7 +229,7 @@ class ClusterBoxOptim:
         self.cluster_box = self.get_cluster_box_from_plan(
             plan= self.plan,
             config_cluster_box= config_cluster_box)
-        self.generate_dose_rate_for_cluster(
+        self.generate_dose_rates(
             plan=self.plan,
             cluster_box=self.cluster_box,)
         self.optimization_object = self.build_optimization_object(
@@ -305,7 +305,7 @@ class ClusterBoxOptim:
             )
         return cluster_box
 
-    def generate_dose_rate_for_cluster(
+    def generate_dose_rates(
         self,
         plan: BrachyPlan,
         cluster_box: ClusterBox,
