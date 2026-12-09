@@ -7,6 +7,8 @@ def find_max_geometry_stats(
     config_clusterbox: Config_ClusterBox,
     list_dcm: list[Path],
     target_dose: float,
+    dvh_metric_goals: dict,
+    optimization_config_list: list[Optimization_Config],
     dir_out: Path,
     ):
     r"""
@@ -18,26 +20,36 @@ def find_max_geometry_stats(
     - `config_clusterbox`: Config_ClusterBox := The configuration for the catheter box generation
     - `list_dcm`: list[Path] := The list of paths to the DICOM directories for each patient.
     - `dir_out`: Path := The output directory for the generated candidate catheters.
-    
+    - `dvh_metric_goals`: dict := The DVH metric goals for the optimization.
+    - `optimization_config_list`: list[Optimization_Config] := The list of optimization configurations for each structure.
     ### Outputs:
     - For each patient gather the following statistics in a pandas dataframe and save it to a CSV file:
         - `max_num_catheters`: int := The maximum number of candidate catheters that can be generated.
         - `max_num_dwells`: int := The maximum number of dwell positions that can be generated.
         - `volume_catheter_box`: float := The volume of the catheter box in cubic centimeters.
         - `volume_structures`: float := The volume of each structure in cubic centimeters.
+        - `time_dose_generation`: float := The time taken to generate the dose rate maps for the catheter box.
+        maybe for later:
+        - `time_optimization_setup`: float := The time taken to set up the optimization problem.
+        - `solve_time`: float := The time taken to solve the optimization problem.
+        - `time_weight_tuning`: float := The time taken to tune the penalty weights for the optimization problem.
     """
     
     for dcm_dir in list_dcm:
         print(f"Processing patient: {dcm_dir.name}")
-        clusterbox_optim = ClusterBoxOptim(
+        clusterbox_optim = _load_dicom_to_cluster_box_optim(
+            dir_dcm=dcm_dir,
+            target_dose=target_dose,
+            dvh_metric_goals=dvh_metric_goals,
+            optimization_config_list=optimization_config_list,
             config_clusterbox=config_clusterbox,
-            dcm_dir=dcm_dir,
-            dir_out=dir_out,
         )
 
 def _load_dicom_to_cluster_box_optim(
     dir_dcm: Path,
     target_dose: float,
+    dvh_metric_goals: dict,
+    optimization_config_list: list[Optimization_Config],
     config_clusterbox: Config_ClusterBox,
     ):
     plan = load_dicom_to_plan(
@@ -45,11 +57,15 @@ def _load_dicom_to_cluster_box_optim(
         load_dicom_catheter_table=False,
         load_dicom_prescription_dose=False,
         prescription_dose=target_dose,
+        dvh_metric_goals=dvh_metric_goals,
+        optimization_config_list=optimization_config_list,
     )
-    clusterBox = ClusterBoxOptim(
+    cbox_optim = ClusterBoxOptim(
         plan=plan,
         config_clusterbox=config_clusterbox,
     )
+    # TODO 1: add timing_dict
+    return cbox_optim
 
 if __name__ == "__main__":
     list_dcm = list(Path("/home/ubuntu/YourLocalHome/Data/prostate/prostate-glen-2023").glob("*/"))
@@ -161,5 +177,7 @@ if __name__ == "__main__":
             config_clusterbox=config_clusterbox,
             list_dcm=list_dcm,
             target_dose=target_dose,
+            dvh_metric_goals=dvh_metric_goals,
+            optimization_config_list=optimization_config_list,
             dir_out=dir_out / scenario_name,
         )
