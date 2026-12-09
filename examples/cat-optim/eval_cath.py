@@ -1,10 +1,12 @@
 from pathlib import Path
+from brachyutils import load_dicom_to_plan
 from brachyutils import ClusterBoxOptim
-from brachyutils import Config_ClusterBox, Config_Catheter_Rotation
+from brachyutils import Config_ClusterBox, Config_Catheter_Rotation, Optimization_Config
 
 def find_max_geometry_stats(
     config_clusterbox: Config_ClusterBox,
     list_dcm: list[Path],
+    target_dose: float,
     dir_out: Path,
     ):
     r"""
@@ -24,11 +26,85 @@ def find_max_geometry_stats(
         - `volume_catheter_box`: float := The volume of the catheter box in cubic centimeters.
         - `volume_structures`: float := The volume of each structure in cubic centimeters.
     """
-    pass
+    
+    for dcm_dir in list_dcm:
+        print(f"Processing patient: {dcm_dir.name}")
+        clusterbox_optim = ClusterBoxOptim(
+            config_clusterbox=config_clusterbox,
+            dcm_dir=dcm_dir,
+            dir_out=dir_out,
+        )
+
+def _load_dicom_to_cluster_box_optim(
+    dir_dcm: Path,
+    target_dose: float,
+    config_clusterbox: Config_ClusterBox,
+    ):
+    plan = load_dicom_to_plan(
+        dir_dicom=dir_dcm,
+        load_dicom_catheter_table=False,
+        load_dicom_prescription_dose=False,
+        prescription_dose=target_dose,
+    )
+    clusterBox = ClusterBoxOptim(
+        plan=plan,
+        config_clusterbox=config_clusterbox,
+    )
 
 if __name__ == "__main__":
     list_dcm = list(Path("/home/ubuntu/YourLocalHome/Data/prostate/prostate-glen-2023").glob("*/"))
     dir_out = Path("temp_data/tg43/cat-optim")
+    target_dose = 15
+    dvh_metric_goals = {
+        "D90%(CTV)": [">=", 100],
+        "V150%(CTV)": ["<=", 40],
+        "V100%(CTV)": [">=", 90],
+        # GEC-ESTRO
+        # "D2cc(RECTUM)": ["<=", 66],
+        # "D10%(URETHRA)": ["<=", 113],
+        # "D30%(URETHRA)": ["<=", 100],
+        # RTOG
+        "D1cc(RECTUM)": ["<=", 75],
+        "D0.1cc(URETHRA)": ["<=", 125],
+        # RTOG+
+        # "D90%(CTV)": [">=", 95],
+        "CI(CTV)": None,
+        "HI(CTV)": None,
+        "V200%(CTV)": None,
+    }
+    optimization_config_list=[
+        Optimization_Config(
+            structure_name="CTV",
+            is_target=True,
+            dose_voxel_goal=target_dose,
+            penalty_weight_linear=300,
+            penalty_weight_quadratic=1,
+            penalty_weight_uniformity=1,
+            # penalty_weight_hotspot=1,
+            # hotspot_threshold=1.5,
+            # penalty_weight_variance_time=1,
+            mask_margin_mm=0,
+            spacing_mm=3,
+            catheter_recommendaion=True),
+        Optimization_Config(
+            structure_name="URETHRA",
+            is_target=False,
+            dose_voxel_goal=0,
+            penalty_weight_linear=1,
+            penalty_weight_quadratic=1,
+            mask_margin_mm=0,
+            spacing_mm=3),
+        Optimization_Config(
+            structure_name="RECTUM",
+            is_target=False,
+            dose_voxel_goal=0,
+            penalty_weight_linear=1,
+            penalty_weight_quadratic=1,
+            mask_margin_mm=0,
+            spacing_mm=3,
+            )
+        ]
+
     scenarios = {
         "perpendicular":
             Config_ClusterBox(
@@ -81,5 +157,6 @@ if __name__ == "__main__":
         find_max_geometry_stats(
             config_clusterbox=config_clusterbox,
             list_dcm=list_dcm,
+            target_dose=target_dose,
             dir_out=dir_out / scenario_name,
         )
