@@ -176,6 +176,8 @@ structures; Usually CTV or PTV.")
     # # Attributes with defaults.
     num_physical_catheters: int | List[int] = Field(default=1, description="the number of physical \
 catheters to be inserted. Provide a single int for equality or [low, high] for a range.")
+    dose_grid_spacing: float | List[float] = Field(default=3.0, description="The spacing of the dose grid in mm \
+used for DVH evaluation. Note the optimization dose grid is set in the Optimization Config.")
     box_rotation_deg: float = Field(default=0, description="the rotation angle of the catheter box \
 around the right left (X) axis (degrees).")
     insertion_point_spacing_mm: float = Field(default=10, description="the spacing between adjacent \

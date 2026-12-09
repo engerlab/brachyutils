@@ -93,7 +93,7 @@ def get_geometric_constraints(cluster_box:ClusterBox) -> Dict:
         eq_num_catheters = None
         min_num_catheters = cluster_box.num_physical_catheters[0]
         max_num_catheters = cluster_box.num_physical_catheters[1]
-        
+
     constr = Constraint_Config(
         constraint_type="num_catheters",
         variable_type="catheter",
@@ -286,14 +286,12 @@ class ClusterBoxOptim:
             strict_name_match=False,
             marginInMM=config_cluster_box.box_margin_mm
         )
-        plan.phantom.resample_to(
-            spacing=plan.optimization_config_dict.get(target_structure_names[0]).spacing_mm,
-        )
 
         cluster_box = ClusterBox(
             structure_dict=mesh_dict,
             target_structure_names=target_structure_names,
-            num_physical_catheters=config_cluster_box.num_physical_catheters, 
+            num_physical_catheters=config_cluster_box.num_physical_catheters,
+            dose_grid_spacing=config_cluster_box.dose_grid_spacing,
             box_rotation_deg=config_cluster_box.box_rotation_deg, 
             insertion_point_spacing_mm=config_cluster_box.insertion_point_spacing_mm, 
             num_decision_planes=config_cluster_box.num_decision_planes, 
@@ -326,18 +324,21 @@ class ClusterBoxOptim:
         - None:= The catheter table in the plan will be updated with the new dose rates.
         """
         from time import time
+        plan.phantom.resample_to(
+            spacing=cluster_box.dose_grid_spacing,
+        )
         plan.set_catheter_table(
             catheter_table=cluster_box.catheter_table,
             dwells_near_ptv=False, # set to true for reducing number of dwells
             )
-        t0 = time()
+        # t0 = time()
         dose_generator = RapidBrachyTG43(
-            dir_plan_export="temp_data/tg43/cluster_box"+plan.phantom.pth_image.name)
+            dir_plan_export="temp_data/tg43/cluster_box/"+plan.phantom.pth_image.name)
         dose_generator.run_dose_generation(
             plan=plan,
             generate_dose_rate_maps=True,)
-        t1=time()
-        print("Time for RapidBRachyTG43 was: ", t1-t0)
+        # t1=time()
+        # print("Time for RapidBRachyTG43 was: ", t1-t0)
 
     def build_optimization_object(
         self,

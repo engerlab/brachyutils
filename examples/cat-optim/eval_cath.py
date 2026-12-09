@@ -108,7 +108,8 @@ if __name__ == "__main__":
     scenarios = {
         "perpendicular":
             Config_ClusterBox(
-                num_physical_catheters=25,
+                num_physical_catheters=20,
+                dose_grid_spacing=1.0,
                 box_rotation_deg=0,
                 insertion_point_spacing_mm=5,
                 num_decision_planes=2,
@@ -123,7 +124,8 @@ if __name__ == "__main__":
                 ),
         "angled-insertion":
             Config_ClusterBox(
-                num_physical_catheters=25,
+                num_physical_catheters=20,
+                dose_grid_spacing=1.0,
                 box_rotation_deg=0,
                 insertion_point_spacing_mm=5,
                 num_decision_planes=2,
@@ -138,7 +140,8 @@ if __name__ == "__main__":
                 ),
         "curvilinear":             
             Config_ClusterBox(
-                num_physical_catheters=25,
+                num_physical_catheters=20,
+                dose_grid_spacing=1.0,
                 box_rotation_deg=0,
                 insertion_point_spacing_mm=5,
                 num_decision_planes=4,
