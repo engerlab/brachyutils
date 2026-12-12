@@ -1,4 +1,5 @@
 from pathlib import Path
+import pandas as pd
 
 from tqdm import tqdm
 from brachyutils import load_dicom_to_plan
@@ -29,7 +30,6 @@ def find_max_geometry_stats(
     - For each patient gather the following statistics in a pandas dataframe and save it to a CSV file:
         - `max_num_catheters`: int := The maximum number of candidate catheters that can be generated.
         - `max_num_dwells`: int := The maximum number of dwell positions that can be generated.
-        - `volume_catheter_box`: float := The volume of the catheter box in cubic centimeters.
         - `volume_structures`: float := The volume of each structure in cubic centimeters.
         - `time_dose_generation`: float := The time taken to generate the dose rate maps for the catheter box.
         - `time_build_cluster`: float := The time taken to build the cluster box.
@@ -40,7 +40,7 @@ def find_max_geometry_stats(
         - `solve_time`: float := The time taken to solve the optimization problem.
         - `time_weight_tuning`: float := The time taken to tune the penalty weights for the optimization problem.
     """
-
+    stats_list = []
     for dcm_dir in tqdm(
         list_dcm,
         desc=f"Processing {len(list_dcm)} patients",
@@ -54,7 +54,23 @@ def find_max_geometry_stats(
             optimization_config_list=optimization_config_list,
             config_clusterbox=config_clusterbox,
         )
-        
+        # todo make sure the physical catheter table works with zero dwell times.
+        physical_catheter_table = clusterbox_optim.get_physical_catheter_table()
+        stats = pd.Series({
+            "patient_id": dcm_dir.name,
+            "max_num_catheters": physical_catheter_table.num_catheters,
+            "max_num_dwells": physical_catheter_table.num_dwell_positions,
+            **clusterbox_optim.plan.get_structure_volumes(),
+            **clusterbox_optim.timing_dict,
+        })
+        stats_list.append(stats)
+        # for debugging
+        break
+    pd.DataFrame(stats_list).to_csv(
+        dir_out /
+        f"max_geometry_stats_{config_clusterbox.generation_mode}.csv",
+        index=False)
+
 
 def _load_dicom_to_cluster_box_optim(
     dir_dcm: Path,
