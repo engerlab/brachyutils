@@ -222,22 +222,34 @@ class ClusterBoxOptim:
         self.cluster_box: ClusterBox = None
         self.optimization_object: CatheterTableOptim_Gurobi = None
         self.geometric_constraint_dict = None
+        self.timing_dict = None
 
         self.plan = self.validate_plan_initialization(plan=plan)
         self.original_phantom = deepcopy(self.plan.phantom)
 
+        t0 = time()
         self.cluster_box = self.get_cluster_box_from_plan(
             plan= self.plan,
             config_cluster_box= config_cluster_box)
+        t1 = time()
         self.generate_dose_rates(
             plan=self.plan,
             cluster_box=self.cluster_box,)
+        t2 = time()
         self.optimization_object = self.build_optimization_object(
             plan=self.plan,
             solve_time_limit=solve_time_limit)
+        t3 = time()
         self.set_geometric_constraints(
             cluster_box=self.cluster_box,
             optim_obj=self.optimization_object)
+        t4 = time()
+        self.timing_dict = {
+            "time_build_cluster": t1-t0,
+            "time_dose_generation": t2-t1,
+            "time_optimization_setup": t3-t2,
+            "time_geometric_constraint": t4-t3,
+        }
 
     def validate_plan_initialization(self, plan:BrachyPlan) -> BrachyPlan:
         if plan.phantom is None:

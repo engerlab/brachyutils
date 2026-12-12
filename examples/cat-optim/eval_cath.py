@@ -1,4 +1,6 @@
 from pathlib import Path
+
+from tqdm import tqdm
 from brachyutils import load_dicom_to_plan
 from brachyutils import ClusterBoxOptim
 from brachyutils import Config_ClusterBox, Config_Catheter_Rotation, Optimization_Config
@@ -22,6 +24,7 @@ def find_max_geometry_stats(
     - `dir_out`: Path := The output directory for the generated candidate catheters.
     - `dvh_metric_goals`: dict := The DVH metric goals for the optimization.
     - `optimization_config_list`: list[Optimization_Config] := The list of optimization configurations for each structure.
+
     ### Outputs:
     - For each patient gather the following statistics in a pandas dataframe and save it to a CSV file:
         - `max_num_catheters`: int := The maximum number of candidate catheters that can be generated.
@@ -29,13 +32,20 @@ def find_max_geometry_stats(
         - `volume_catheter_box`: float := The volume of the catheter box in cubic centimeters.
         - `volume_structures`: float := The volume of each structure in cubic centimeters.
         - `time_dose_generation`: float := The time taken to generate the dose rate maps for the catheter box.
+        - `time_build_cluster`: float := The time taken to build the cluster box.
+        - `time_optimization_setup`: float := The time taken to set up the optimization problem.
+        - `time_geometric_constraint`: float := The time taken to set up the geometric constraints.
         maybe for later:
         - `time_optimization_setup`: float := The time taken to set up the optimization problem.
         - `solve_time`: float := The time taken to solve the optimization problem.
         - `time_weight_tuning`: float := The time taken to tune the penalty weights for the optimization problem.
     """
-    
-    for dcm_dir in list_dcm:
+
+    for dcm_dir in tqdm(
+        list_dcm,
+        desc=f"Processing {len(list_dcm)} patients",
+        unit="patient",
+        ):
         print(f"Processing patient: {dcm_dir.name}")
         clusterbox_optim = _load_dicom_to_cluster_box_optim(
             dir_dcm=dcm_dir,
@@ -44,6 +54,7 @@ def find_max_geometry_stats(
             optimization_config_list=optimization_config_list,
             config_clusterbox=config_clusterbox,
         )
+        
 
 def _load_dicom_to_cluster_box_optim(
     dir_dcm: Path,
@@ -64,7 +75,6 @@ def _load_dicom_to_cluster_box_optim(
         plan=plan,
         config_clusterbox=config_clusterbox,
     )
-    # TODO 1: add timing_dict
     return cbox_optim
 
 if __name__ == "__main__":
