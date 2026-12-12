@@ -7,7 +7,7 @@ from brachyutils import ClusterBoxOptim
 from brachyutils import Config_ClusterBox, Config_Catheter_Rotation, Optimization_Config
 
 def find_max_geometry_stats(
-    config_clusterbox: Config_ClusterBox,
+    config_cluster_box: Config_ClusterBox,
     list_dcm: list[Path],
     target_dose: float,
     dvh_metric_goals: dict,
@@ -20,7 +20,7 @@ def find_max_geometry_stats(
     a given patient geometry and catheter box configuration.
     
     ### Inputs:
-    - `config_clusterbox`: Config_ClusterBox := The configuration for the catheter box generation
+    - `config_cluster_box`: Config_ClusterBox := The configuration for the catheter box generation
     - `list_dcm`: list[Path] := The list of paths to the DICOM directories for each patient.
     - `dir_out`: Path := The output directory for the generated candidate catheters.
     - `dvh_metric_goals`: dict := The DVH metric goals for the optimization.
@@ -52,7 +52,7 @@ def find_max_geometry_stats(
             target_dose=target_dose,
             dvh_metric_goals=dvh_metric_goals,
             optimization_config_list=optimization_config_list,
-            config_clusterbox=config_clusterbox,
+            config_cluster_box=config_cluster_box,
         )
         # todo make sure the physical catheter table works with zero dwell times.
         physical_catheter_table = clusterbox_optim.get_physical_catheter_table()
@@ -68,7 +68,7 @@ def find_max_geometry_stats(
         break
     pd.DataFrame(stats_list).to_csv(
         dir_out /
-        f"max_geometry_stats_{config_clusterbox.generation_mode}.csv",
+        f"max_geometry_stats_{config_cluster_box.generation_mode}.csv",
         index=False)
 
 
@@ -77,7 +77,7 @@ def _load_dicom_to_cluster_box_optim(
     target_dose: float,
     dvh_metric_goals: dict,
     optimization_config_list: list[Optimization_Config],
-    config_clusterbox: Config_ClusterBox,
+    config_cluster_box: Config_ClusterBox,
     ):
     plan = load_dicom_to_plan(
         dir_dicom=dir_dcm,
@@ -86,10 +86,11 @@ def _load_dicom_to_cluster_box_optim(
         prescription_dose=target_dose,
         dvh_metric_goals=dvh_metric_goals,
         optimization_config_list=optimization_config_list,
+        strict_name_match=False,
     )
     cbox_optim = ClusterBoxOptim(
         plan=plan,
-        config_clusterbox=config_clusterbox,
+        config_cluster_box=config_cluster_box,
     )
     return cbox_optim
 
@@ -159,7 +160,7 @@ if __name__ == "__main__":
                         x_angle_max = 0,
                         y_angle_max = 0,
                     ),
-                oar_collision_margin_mm = 4,
+                oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
                 box_margin_mm = 3,
                 generation_mode = "cvt",
@@ -175,7 +176,7 @@ if __name__ == "__main__":
                         x_angle_max = 10,
                         y_angle_max = 10,
                     ),
-                oar_collision_margin_mm = 4,
+                oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
                 box_margin_mm = 3,
                 generation_mode = "cvt",
@@ -191,16 +192,16 @@ if __name__ == "__main__":
                         x_angle_max = 10,
                         y_angle_max = 10,
                     ),
-                oar_collision_margin_mm = 4,
+                oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
                 box_margin_mm = 3,
                 generation_mode = "cvt",
                 ),
     }
-    for scenario_name, config_clusterbox in scenarios.items():
+    for scenario_name, config_cluster_box in scenarios.items():
         print(f"Running scenario: {scenario_name}")
         find_max_geometry_stats(
-            config_clusterbox=config_clusterbox,
+            config_cluster_box=config_cluster_box,
             list_dcm=list_dcm,
             target_dose=target_dose,
             dvh_metric_goals=dvh_metric_goals,
