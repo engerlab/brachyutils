@@ -456,9 +456,7 @@ problem is not solvable. if you figure it out, big ups!")
             constraint_dict=self.geometric_constraint_dict["num_catheters"]
             )
 
-    def get_physical_catheter_table(
-        self,
-        catheter_table: CatheterTable,) -> CatheterTable:
+    def get_physical_catheter_table(self) -> CatheterTable:
         r"""
         ### Purpose:
         - To join the optimized catheter segments into phaysical catheters.
@@ -472,7 +470,7 @@ problem is not solvable. if you figure it out, big ups!")
             # # gatheter all the catheter segments recursively
             caths_on_chain = self.cluster_box.get_catheters_on_chain(
                 cluster.insert_position,
-                catheter_table)
+                self.plan.catheter_table)
             if len(caths_on_chain) == 0:
                 continue
             # # Join them in a single chain (dwell positions and digitization)
@@ -524,7 +522,7 @@ problem is not solvable. if you figure it out, big ups!")
         self.cluster_box.catheter_table.write_to_slicer_markup(
             pth_mrk_json=out_dir/"candidate_catheter_table.mrk.json")
 
-        physical_catheter_table = self.get_physical_catheter_table(self.plan.catheter_table)
+        physical_catheter_table = self.get_physical_catheter_table()
         physical_catheter_table.write_to_json(
             pth_json=out_dir/"catheter_table.json")
         physical_catheter_table.write_to_slicer_markup(

@@ -432,8 +432,7 @@ def test_get_physical_catheter_tabel():
             catheter_table,
             cluster_box)
     # assert _count_physical_catheters_used(catheter_table, cluster_box) == 5
-    physical_catheter_table = cbox_optim.get_physical_catheter_table(
-        catheter_table=catheter_table)
+    physical_catheter_table = cbox_optim.get_physical_catheter_table()
     physical_catheter_table.write_to_slicer_markup(
         pth_mrk_json=outdir/"physical_catheter_table.mrk.json")
 
