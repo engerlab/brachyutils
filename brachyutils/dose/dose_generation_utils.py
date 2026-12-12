@@ -5,7 +5,7 @@ import os
 from glob import glob
 from pathlib import Path
 from typing import Literal, Optional, Union
-from brachyutils.planning.plan_utils import BrachyPlan
+from brachyutils.brachy_types import BrachyPlan
 from brachyutils.planning.plan_export_configs import ExportConfig_BrachyPlan, ExportConfig_Egsphant
 from brachyutils.dose.dose_utils import BrachyDose
 
