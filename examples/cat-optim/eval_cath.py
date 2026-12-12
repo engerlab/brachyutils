@@ -64,6 +64,9 @@ def find_max_geometry_stats(
             **clusterbox_optim.timing_dict,
         })
         stats_list.append(stats)
+        clusterbox_optim.export_to(
+            out_dir=dir_out / dcm_dir.name,
+        )
         # for debugging
         break
     pd.DataFrame(stats_list).to_csv(

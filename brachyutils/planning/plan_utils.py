@@ -1368,7 +1368,7 @@ config do not match for structure {struc.name}"
                 ] = dwell.dose_rate
         return dose_rates_catheter
 
-    def get_structures_volumes(self) -> Dict[str, float]:
+    def get_structure_volumes(self) -> Dict[str, float]:
         r"""
         ### Purpose:
         - to get the volumes of all structures in the plan.
