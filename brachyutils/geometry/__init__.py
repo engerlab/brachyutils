@@ -31,7 +31,9 @@ from .applicator_utils import BrachyApplicator
 from .applicator_utils import load_applicator_materials, write_applicator_list, load_applicator_list
 
 # trunk-ignore(ruff/F401)
-from .catheter_utils import DwellPosition, Catheter, CatheterTable
+from .catheter_utils import (
+    DwellPosition, Catheter, CatheterTable,
+    Config_ClusterBox, Config_Catheter_Rotation)
 
 # trunk-ignore(ruff/F401)
 from .registration_utils import BrachyPhantomRegistration
