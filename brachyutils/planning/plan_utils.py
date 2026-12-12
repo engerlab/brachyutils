@@ -1368,6 +1368,23 @@ config do not match for structure {struc.name}"
                 ] = dwell.dose_rate
         return dose_rates_catheter
 
+    def get_structures_volumes(self) -> Dict[str, float]:
+        r"""
+        ### Purpose:
+        - to get the volumes of all structures in the plan.
+
+        ### Inputs:
+        - self := the BrachyPlan object
+
+        ### Outputs:
+        - Dict[str, float]: A dictionary containing the volumes of all structures in the plan.
+        The keys are the structure names and the values are the volumes in cm^3.
+        """
+        structure_volumes = {}
+        for structure in self.structure_list:
+            structure_volumes[structure.name] = structure.volume
+        return structure_volumes
+
 def _gen_hotspot_mask(
     dwellpair: dict,
     gridSize: Tuple[int, int, int],

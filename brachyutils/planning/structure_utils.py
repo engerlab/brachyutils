@@ -6,6 +6,7 @@ import warnings
 from brachyutils.dose.dose_utils import BrachyDose
 from brachyutils.brachy_types import Optimization_Config
 from collections import defaultdict
+from pydantic import computed_field
 
 class BrachyStructure:
     r"""
@@ -306,3 +307,15 @@ class BrachyStructure:
                 raise ValueError("Please provide optimization config")
             self.optimization_config = Optimization_Config(kwargs)
         self.optimization_config.dwell_coef_dict = defaultdict()
+
+    @computed_field
+    def volume(self) -> float:
+        r"""
+        ### Purpose:
+        - To calculate the volume of the structure in cubic centimeters.
+        ### Outputs:
+        - volume:float := the volume of the structure in cubic centimeters.
+        """
+        if self.mask is None:
+            raise ValueError("mask is not loaded")
+        return self.mask.getVolume()
