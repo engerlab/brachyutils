@@ -460,5 +460,8 @@ class Catheter(BaseModel):
         if self.tip_position is None or self.last_dwell_coordinate is None:
             raise ValueError("Tip position and last dwell coordinate must be defined to calculate angle.")
         vector = np.array(self.tip_position) - np.array(self.last_dwell_coordinate)
-        angle_rad = np.arctan2(vector[1], vector[0])
+        dir_vector = vector / np.linalg.norm(vector)
+        z = np.array([0, 0, 1])
+        z_vector = dir_vector[2]
+        angle_rad = np.arccos(np.clip(z_vector, -1.0, 1.0))
         return np.degrees(angle_rad)

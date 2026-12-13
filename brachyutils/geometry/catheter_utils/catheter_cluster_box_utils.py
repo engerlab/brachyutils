@@ -39,16 +39,16 @@ def obb_planes(
     - meshes: list of trimesh.Trimesh objects to fit the box around.
     - margin_mm: float = 10.0 := margin around the meshes (mm).
     - box_rotation_deg: float = 0 := rotation angle around the world X axis (degrees).
-      This value should be less than 15 degrees.
+      This value should be less than 45 degrees.
     - num_planes: int = 2 := number of decision planes to define in the catheter box.
       At least there are 2 planes: inferior plane and superior plane.
 
     ### Outputs:
     - decision_plane_dict : dict mapping plane indices to their origin, normal, and box transform
     """
-    if np.abs(box_rotation_deg) > 15:
+    if np.abs(box_rotation_deg) > 45:
         raise ValueError(
-            "box_rotation_deg should be less than 15 degrees to avoid excessive distortion of the catheter box."
+            "box_rotation_deg should be less than 45 degrees to avoid excessive distortion of the catheter box."
         )
     if margin_mm < 0:
         raise ValueError("margin_mm must be non-negative.")

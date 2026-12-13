@@ -148,7 +148,7 @@ class ClusterBox(BaseModel):
     - structure_dict: Dict[str, Trimesh] := a dictionary of structures to be considered
     for catheter trajectory optimization.
     - box_rotation_deg: float := the rotation angle of the catheter box around the right left (X) axis (degrees).
-    This value should be less than 15 degrees.
+    This value should be less than 45 degrees.
     - insertion_point_spacing_mm: float := the spacing between adjacent catheter insertion
     points on the bottom plane (mm).
     - num_decision_planes: int := the number of decision planes to be defined in the 

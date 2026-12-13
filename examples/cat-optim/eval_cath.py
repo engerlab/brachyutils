@@ -92,7 +92,7 @@ def _load_dicom_to_cluster_box_optim(
         strict_name_match=False,
     )
     mean_catheter_angle, _ = plan.catheter_table.get_mean_catheter_angle()
-    config_cluster_box.box_rotation_deg = 90 + mean_catheter_angle
+    config_cluster_box.box_rotation_deg = mean_catheter_angle
     plan.catheter_table = None  # remove the original catheter table to avoid confusion
     cbox_optim = ClusterBoxOptim(
         plan=plan,
