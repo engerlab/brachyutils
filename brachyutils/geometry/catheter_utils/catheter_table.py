@@ -1071,6 +1071,24 @@ agree with the sum of dwells times that have dose rates ({sanity_time})")
         for dwell in self.all_dwells:
             dwell.time *= scaling_factor
 
+    def get_mean_catheter_angle(self) -> Tuple[float, float]:
+        r"""
+        ### Purpose:
+        - To get the average catheter angle across all the catheters in the catheter table.
+        ### Inputs:
+        - self := the CatheterTable object.
+        ### Outputs:
+        - mean_angle: float := The average catheter angle across all the catheters in the catheter table.
+        The angle is in patient coordinate system and is in degrees.
+        - std_angle: float := The standard deviation of the catheter angles across all the catheters in the catheter table.
+        """
+        angles = []
+        for catheter in self.catheters_list:
+            angles.append(catheter.angle)
+        avg_angle = np.mean(angles)
+        std_angle = np.std(angles)
+        return avg_angle, std_angle
+
 def load_delivered_cathetertable_from_dicom(pth_dicom: Path) -> list:
     r"""
     Purpose:

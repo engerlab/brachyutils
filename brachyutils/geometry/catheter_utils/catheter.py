@@ -444,3 +444,21 @@ class Catheter(BaseModel):
         """
         for dwell in self.dwells:
             dwell.time = reset_value
+
+    @computed_field
+    def angle(self) -> float:
+        r"""
+        ### Purpose:
+        - To calculate the angle of the catheter based on the tip and last dwell position.
+
+        ### Inputs:
+        - self := the Catheter object.
+
+        ### Outputs:
+        - float := the angle of the catheter in degrees.
+        """
+        if self.tip_position is None or self.last_dwell_coordinate is None:
+            raise ValueError("Tip position and last dwell coordinate must be defined to calculate angle.")
+        vector = np.array(self.tip_position) - np.array(self.last_dwell_coordinate)
+        angle_rad = np.arctan2(vector[1], vector[0])
+        return np.degrees(angle_rad)

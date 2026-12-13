@@ -67,7 +67,7 @@ def find_max_geometry_stats(
         clusterbox_optim.export_to(
             out_dir=dir_out / dcm_dir.name,
         )
-        # for debugging
+        # XXX for debugging
         break
     pd.DataFrame(stats_list).to_csv(
         dir_out /
@@ -84,13 +84,16 @@ def _load_dicom_to_cluster_box_optim(
     ):
     plan = load_dicom_to_plan(
         dir_dicom=dir_dcm,
-        load_dicom_catheter_table=False,
+        load_dicom_catheter_table=True,
         load_dicom_prescription_dose=False,
         prescription_dose=target_dose,
         dvh_metric_goals=dvh_metric_goals,
         optimization_config_list=optimization_config_list,
         strict_name_match=False,
     )
+    mean_catheter_angle, _ = plan.catheter_table.get_mean_catheter_angle()
+    config_cluster_box.box_rotation_deg = 90 + mean_catheter_angle
+    plan.catheter_table = None  # remove the original catheter table to avoid confusion
     cbox_optim = ClusterBoxOptim(
         plan=plan,
         config_cluster_box=config_cluster_box,
@@ -211,3 +214,5 @@ if __name__ == "__main__":
             optimization_config_list=optimization_config_list,
             dir_out=dir_out / scenario_name,
         )
+        # XXX for debugging
+        break
