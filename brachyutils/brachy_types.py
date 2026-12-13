@@ -120,7 +120,7 @@ class BrachyPlan(Protocol):
     dvh_metrics_observed: Optional[dict]
     structure_list: List[BrachyStructure]
     phantom_origin: Optional[List[float]]
-    organ_bounds: Optional[List[float]]
+    # organ_bounds: Optional[List[float]]
     catheter_table: Optional[Any]  # CatheterTable
     num_catheters: Optional[int]
     catheter_numbers: List[int]

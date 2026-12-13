@@ -185,6 +185,9 @@ class BrachyOptim_Gurobi(BrachyDwellTimeOptim):
         the region of interest for optimization:
             - [x_margin_mm, y_margin_mm, z_margin_mm] or a single float value for all axes.
         """
+        raise DeprecationWarning(
+            "BrachyOptim_Gurobi is deprecated. Please use CatheterTableOptim_Gurobi with solver='gurobi' instead."
+        )
         super().__init__()
         self.plan = plan
         self.roi_margin_mm = roi_margin_mm if isinstance(roi_margin_mm, list) else [roi_margin_mm] * 3

@@ -51,7 +51,6 @@ class BrachyPlan:
     phantom structure names as keys. This is automatically computed from the structure_list.
     - body_contour (ROIContour): The body contour of the patient.
     - phantom_origin (list): The origin of the phantom in the patient coordinate system.
-    - organ_bounds (list): Min and max coordinates of the patient organs on each axis.
     - dvh_metric_goals (dict): Dictionary containing the DVH metric goals for the plan. The keys are
     the structure names from phantom. The names are of the format V_{#Gy|%}(organName),
     where # represents the numerical threshold and "|" is or. For example D95%(organName).
@@ -171,7 +170,7 @@ class BrachyPlan:
         self.target_structure_names:List[str] = None
         self.body_contour: ROIContour = None
         self.phantom_origin: list = None  # np.array([0, 0, 0])  # x,y,z
-        self.organ_bounds: list = None
+        # self.organ_bounds: list = None
 
         # catheter table attributes
         self.catheter_table: CatheterTable = None

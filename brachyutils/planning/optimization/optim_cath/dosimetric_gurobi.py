@@ -607,7 +607,6 @@ def _create_hotspot_slacks_and_constraints(
 
     optimization_config.hotspot_num_dose_points = hotspot_num_dose_points
 
-
 def set_penalty_function_and_constraints(
     optimization_configs: List[Optimization_Config],
     dwellTimeVariables: List[DwellTime_Gurobi],
