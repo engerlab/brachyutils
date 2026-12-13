@@ -214,5 +214,3 @@ if __name__ == "__main__":
             optimization_config_list=optimization_config_list,
             dir_out=dir_out / scenario_name,
         )
-        # XXX for debugging
-        break
