@@ -151,7 +151,16 @@ if __name__ == "__main__":
             penalty_weight_quadratic=1,
             mask_margin_mm=0,
             spacing_mm=3,
-            )
+            ),
+        Optimization_Config(
+            structure_name="CONTROL_RING(CTV)",
+            is_target=False,
+            dose_voxel_goal=0,
+            penalty_weight_linear=1,
+            penalty_weight_quadratic=1,
+            mask_margin_mm=3,
+            spacing_mm=3,
+            ),
         ]
 
     scenarios = {
