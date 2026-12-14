@@ -301,7 +301,10 @@ class BrachyStructure:
         """
         from brachyutils.planning.optimization.optim_configs import Optimization_Config
         if optimzation_config is not None:
-            self.optimization_config = optimzation_config
+            if isinstance(optimzation_config, dict):
+                self.optimization_config = Optimization_Config(**optimzation_config)
+            else:
+                self.optimization_config = optimzation_config
         else:
             if kwargs is None:
                 raise ValueError("Please provide optimization config")

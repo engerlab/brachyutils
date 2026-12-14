@@ -1175,7 +1175,7 @@ class BrachyPlan:
             else:
                 raise ValueError("optimization_config_list can be a json file or a list of Optimization_Config objects")
         target_structure_names = [
-            structure.name.lower() for structure in self.structure_list
+            structure.name for structure in self.structure_list
             if structure.is_target
             ]
         for config in optimization_config_list:
@@ -1186,6 +1186,7 @@ class BrachyPlan:
                     target_structure_names = target_structure_names,
                     strict_name_match=strict_name_match
                     )
+                continue
 
             if config.penalty_weight_hotspot != 0:
                 hotspot_structure_name = config.structure_name.lower()
@@ -1420,27 +1421,31 @@ config do not match for structure {struc.name}"
         # Find the target structure to build the ring for
         name_ring_target = optimization_config.structure_name.split("(")[-1].split(")")[0]
         if strict_name_match:
-            target_name_inplan = [s for s in target_structure_names if s == name_ring_target]
+            target_name_inplan = [
+                s for s in target_structure_names
+                if s.lower() == name_ring_target.lower()][0]
         else:
-            target_name_inplan = [s for s in target_structure_names if s in name_ring_target]
+            target_name_inplan = [
+                s for s in target_structure_names
+                if name_ring_target.lower() in s.lower()][0]
         # Make the ring mask by first dilating the target mask, then
         # subtracting the target mask from the dilated target mask.
         target_mask = self.structure_dict[target_name_inplan].mask
-        dilated_mask = dilateMask(
+        ring_mask = dilateMask(
             mask=target_mask,
             radius=optimization_config.mask_margin_mm,
             inPlace=False)
-        ring_mask = np.logical_and(
-            dilated_mask.imageArray,
-            ~target_mask
+        ring_mask.imageArray = np.logical_and(
+            ring_mask.imageArray,
+            ~target_mask.imageArray
             )
-        # Set the margin to zero now that the ring is created
-        optimization_config.mask_margin_mm = 0
-        self.structure_list.appen(
+        new_ring_optim_config = optimization_config.to_dict()
+        new_ring_optim_config["mask_margin_mm"] = 0
+        self.structure_list.append(
             BrachyStructure(
                 name=optimization_config.structure_name,
                 mask=ring_mask,
-                optimization_config=optimization_config
+                optimization_config=new_ring_optim_config
             )
         )
 

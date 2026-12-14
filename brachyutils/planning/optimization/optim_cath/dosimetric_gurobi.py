@@ -936,10 +936,10 @@ def set_dwell_coef_dict_per_structure(
     for structure in plan.structure_list:
         if structure.optimization_config is None:
             continue
-        if structure.optimization_config.margin_mm > 0:
+        if structure.optimization_config.mask_margin_mm > 0:
             mask = dilateMask(
                 mask=structure.mask,
-                radius=structure.optimization_config.margin_mm,
+                radius=structure.optimization_config.mask_margin_mm,
                 inPlace=False,)
         else:
             mask = structure.mask
