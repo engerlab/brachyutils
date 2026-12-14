@@ -1175,7 +1175,6 @@ class BrachyPlan:
             ]
         for config in optimization_config_list:
             if "CONTROL_RING" in config.structure_name:
-                # TODO debug this bit
                 self._set_control_ring_structure(
                     optimization_config=config,
                     target_structure_names = target_structure_names,
