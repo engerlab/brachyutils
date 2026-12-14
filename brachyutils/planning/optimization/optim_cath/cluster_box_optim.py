@@ -529,10 +529,11 @@ problem is not solvable. if you figure it out, big ups!")
             pth_mrk_json=out_dir/"catheter_table.mrk.json")
 
         self.plan.catheter_table.combined_dose.write_brachydose_to_file(
-            pth_dose_file=out_dir/"combined.seq.nrrd"
-        )
+            pth_dose_file=out_dir/"combined.seq.nrrd")
         self.plan.export_image_and_structures(
-            dir_output=out_dir
+            dir_output=out_dir)
+        self.original_phantom.write_image_to_nrrd(
+            pth_output=out_dir/(self.original_phantom.pth_image.name+".nrrd")
         )
 
         if export_combined_dose_rate:
@@ -548,8 +549,6 @@ problem is not solvable. if you figure it out, big ups!")
                 self.plan.catheter_table.all_dwells,
                 saved_dwelltimes):
                 dwell.time = time
-
-
 
 def run_experiment_sequential(
     cbox_optim: ClusterBoxOptim,
