@@ -531,7 +531,9 @@ problem is not solvable. if you figure it out, big ups!")
         self.plan.catheter_table.combined_dose.write_brachydose_to_file(
             pth_dose_file=out_dir/"combined.seq.nrrd"
         )
-        self.original_phantom.export_to(dir_nrrd_out=out_dir)
+        self.plan.export_image_and_structures(
+            dir_output=out_dir
+        )
 
         if export_combined_dose_rate:
             saved_dwelltimes = [deepcopy(dwell.time) for dwell in self.plan.catheter_table.all_dwells]

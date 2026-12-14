@@ -765,7 +765,7 @@ class BrachyPlan:
         - export_plan_files()
         - export_mac_files()
         - _export_egsphant()
-        - _export_structure_set()
+        - export_image_and_structures()
 
         ### Example of content_to_export dict:
         ```python
@@ -831,7 +831,7 @@ class BrachyPlan:
                 applicator.to_stl(dir_export / f"{applicator.name}.stl")
 
         if content_to_export.structure_set:
-            self._export_structure_set(
+            self.export_image_and_structures(
                 str(dir_export), content_to_export.get("materials_table", None)
             )
 
@@ -1064,53 +1064,48 @@ class BrachyPlan:
 
         print("Egsphant file was exported successfully")
 
-    def _export_structure_set(
+    def export_image_and_structures(
         self,
-        dir_export: str,
-        materials_table: Union[dict, Path] = None,
+        dir_output: str | Path,
+        filetype: Literal[".dcm", ".nrrd"] = ".nrrd"
     ):
         r"""
         ### Purpose:
-        - to export the structure set of the plan into dir_export
+        - to export the phantom image and BrachyStructures of the plan into dir_export.
+        This export includes all the planning structures (hotspots, control rings, etc)
 
         ### Inputs:
-        - dir_export := path to the directory where the export happens
-        - material_table: dict | Path := the dictionary of the materials. if Path, the path to the material file.
-        The dictionary contains the name of the elements for each voxel,
-        and the following keys: [
-            "density" := the density of the material in g/cm^3,
-            "HU_limit" := the lower HU limit threshold of the material,
-            "structure_name := {optional} the name of the structure in the dicom file that represents the material,"
-        ]
+        - dir_output := path to the directory were the image and structures are exported.
+        - filetype := the type of files for export. we recommend nrrd files.
 
         ### Outputs:
         - None := self.structure_list is exported as a dictionary and
         written to structure_set.json
-
-        ### Dependencies:
         """
-        raise NotImplementedError("now that you are here, finish this function thank you!") #no thanks, Jonathan.
-        structure_set = []
+        from brachyutils.geometry.phantom_utils import masksToNrrd
+        from opentps.core.data._rtStruct import RTStruct
+        from opentps.core.io.dicomIO import writeRTStruct
+        dir_output = Path(dir_output)
+        dir_output.mkdir(parents=True, exist_ok=True)
+
+        mask_dict = defaultdict(ROIMask)
         for structure in self.structure_list:
-            structure_set.append(structure.to_dict())
-
-            if materials_table is not None:
-                from brachyutils.geometry.egsphant_utils import _load_material_dict
-
-                material_dict = _load_material_dict(materials_table)
-                for material in material_dict:
-                    if (
-                        material_dict[material].get("structure_name", "")
-                        == structure.name
-                    ):
-                        structure_set[-1]["density"] = material_dict[material][
-                            "density"
-                        ]
-
-        file_path = os.path.join(dir_export, "structure_set.json")
-        with open(file_path, "w") as file:
-            json.dump(structure_set, file, indent=4)
-        print("structure set file was exported successfully")
+            mask_dict[structure.name] = structure.mask
+        if filetype == ".dcm":
+            self.phantom.write_image_to_dicom(dir_output=dir_output)
+            rtStructures = RTStruct()
+            for mask in mask_dict:
+                rtStructures.appendContour(
+                    ROIContour(mask.getROIContour()))
+            writeRTStruct(rtStructures, outputFolder=dir_output)
+        if filetype == ".nrrd":
+            self.phantom.write_image_to_nrrd(
+                pth_output=dir_output/(self.phantom.pth_image.name+".nrrd")
+            )
+            masksToNrrd(
+                structure_mask_dict=mask_dict,
+                pth_output=dir_output/(self.phantom.pth_image.name+".seg.nrrd")
+            )
 
     def info(self):
         r"""
