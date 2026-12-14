@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import numpy as np
 from opentps.core.data import ROIContour
 from opentps.core.data.images import ROIMask
+from opentps.core.processing.imageProcessing.roiMasksProcessing import dilateMask
 
 from tqdm import tqdm
 
@@ -303,7 +304,8 @@ class BrachyPlan:
 
     @computed_field
     def structure_dict(self):
-        if self._structure_dict is None:
+        if (self._structure_dict is None
+            or len(self._structure_dict) != self.structure_list):
             self._structure_dict = {structure.name: structure for structure in self.structure_list}
         return self._structure_dict
 
@@ -1177,6 +1179,14 @@ class BrachyPlan:
             if structure.is_target
             ]
         for config in optimization_config_list:
+            if "CONTROL_RING" in config.structure_name:
+                # TODO debug this bit
+                self._set_control_ring_structure(
+                    optimization_config=config,
+                    target_structure_names = target_structure_names,
+                    strict_name_match=strict_name_match
+                    )
+
             if config.penalty_weight_hotspot != 0:
                 hotspot_structure_name = config.structure_name.lower()
                 structure_matched = any(
@@ -1383,6 +1393,56 @@ config do not match for structure {struc.name}"
         for structure in self.structure_list:
             structure_volumes[structure.name] = structure.volume
         return structure_volumes
+
+    def _set_control_ring_structure(
+        self,
+        optimization_config: Optimization_Config,
+        target_structure_names: List[str],
+        strict_name_match: bool = True
+        ):
+        r"""
+        ### Purpose:
+        - to create a control ring structure around the target structure for optimization.
+
+        ### Inputs:
+        - self := the BrachyPlan object
+        - optimization_config := the optimization config object that contains the parameters for 
+        the control ring structures
+        - target_structure_names := a list of names of the target structures in the plan
+
+        ### Outputs:
+        - None := a control ring structure is created and added to the optimization config of
+        the target structure.
+        """
+        if optimization_config.mask_margin_mm <= 0:
+            raise ValueError(f"mask margin cannot be less than equal to zero for \
+{optimization_config.structure_name}")
+        # Find the target structure to build the ring for
+        name_ring_target = optimization_config.structure_name.split("(")[-1].split(")")[0]
+        if strict_name_match:
+            target_name_inplan = [s for s in target_structure_names if s == name_ring_target]
+        else:
+            target_name_inplan = [s for s in target_structure_names if s in name_ring_target]
+        # Make the ring mask by first dilating the target mask, then
+        # subtracting the target mask from the dilated target mask.
+        target_mask = self.structure_dict[target_name_inplan].mask
+        dilated_mask = dilateMask(
+            mask=target_mask,
+            radius=optimization_config.mask_margin_mm,
+            inPlace=False)
+        ring_mask = np.logical_and(
+            dilated_mask.imageArray,
+            ~target_mask
+            )
+        # Set the margin to zero now that the ring is created
+        optimization_config.mask_margin_mm = 0
+        self.structure_list.appen(
+            BrachyStructure(
+                name=optimization_config.structure_name,
+                mask=ring_mask,
+                optimization_config=optimization_config
+            )
+        )
 
 def _gen_hotspot_mask(
     dwellpair: dict,

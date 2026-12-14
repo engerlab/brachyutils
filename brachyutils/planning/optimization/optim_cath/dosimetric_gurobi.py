@@ -19,7 +19,7 @@ from brachyutils.planning.optimization.optim_gurobi import (
 # likley to be factored out later
 from brachyutils.geometry.catheter_utils.catheter_table import Catheter
 from itertools import chain
-from opentps.core.processing.imageProcessing.sitkImageProcessing import dilateMask
+from opentps.core.processing.imageProcessing.roiMasksProcessing import dilateMask
 
 class CatheterVar_Gurobi():
     r"""
@@ -937,7 +937,10 @@ def set_dwell_coef_dict_per_structure(
         if structure.optimization_config is None:
             continue
         if structure.optimization_config.margin_mm > 0:
-            mask = dilateMask(structure.mask, structure.optimization_config.margin_mm)
+            mask = dilateMask(
+                mask=structure.mask,
+                radius=structure.optimization_config.margin_mm,
+                inPlace=False,)
         else:
             mask = structure.mask
         structure_mask = resample_crop_the_mask_or_contour_to_optimGrid(
