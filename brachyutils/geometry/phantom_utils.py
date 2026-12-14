@@ -2050,8 +2050,8 @@ def get_slicer_color_by_name(name: str) -> List[int]:
     all_colors = _get_slicer_colors()
     for color in all_colors:
         if color["text_label"]== name.lower():
-            return np.array(color["color"])/255
-    return np.array([0, 0, 0])/255  # Default color (black) if not found
+            return np.array(color["color"])
+    return np.array([0, 0, 0])  # Default color (black) if not found
 
 
 # Conversion utilities for phantom files
