@@ -22,7 +22,7 @@ from brachyutils.brachy_types import BrachyDose, DwellPosition
 
 # from brachyutils.egsphant_utils import BrachyEgsphant
 from brachyutils.geometry.applicator_utils import BrachyApplicator 
-from brachyutils.geometry.phantom_utils import BrachyPhantom
+from brachyutils.geometry.phantom_utils import BrachyPhantom, get_slicer_color_by_name
 from brachyutils.geometry.catheter_utils.catheter_table import CatheterTable
 from brachyutils.planning.structure_utils import BrachyStructure
 from brachyutils.planning.simulation_utils import BrachySimulation
@@ -1430,6 +1430,7 @@ config do not match for structure {struc.name}"
             mask=target_mask,
             radius=optimization_config.mask_margin_mm,
             inPlace=False)
+        ring_mask.color = get_slicer_color_by_name("mass")
         ring_mask.imageArray = np.logical_and(
             ring_mask.imageArray,
             ~target_mask.imageArray
