@@ -1,0 +1,1 @@
+/home/ubuntu/YourLocalHome/Data/prostate/prostate-glen-2023/p10_body has a tip which do not correspond to last digi point, shift: -4.0mm. 
