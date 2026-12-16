@@ -477,8 +477,9 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
 
         for catheter in catheter_table.get_catheters_by_ids(
             cluster.catheter_name_ids):
-            if catheter.channel_total_time == 0:
-                continue
+            if self.generation_mode != "cvt":
+                if catheter.channel_total_time == 0:
+                    continue
             active_cath_count += 1
             catheters_on_chain.append(catheter)
 
