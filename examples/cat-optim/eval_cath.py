@@ -7,7 +7,7 @@ from brachyutils import ClusterBoxOptim
 from brachyutils import Config_ClusterBox, Config_Catheter_Rotation, Optimization_Config
 
 def find_max_geometry_stats(
-    config_cluster_box: Config_ClusterBox,
+    scenarios: dict,
     list_dcm: list[Path],
     target_dose: float,
     dvh_metric_goals: dict,
@@ -20,7 +20,8 @@ def find_max_geometry_stats(
     a given patient geometry and catheter box configuration.
     
     ### Inputs:
-    - `config_cluster_box`: Config_ClusterBox := The configuration for the catheter box generation
+    - `scenarios`: Dict[str, Config_ClusterBox]:= The dictionary containing cluster box scenarios to 
+    for each catheter box generation.
     - `list_dcm`: list[Path] := The list of paths to the DICOM directories for each patient.
     - `dir_out`: Path := The output directory for the generated candidate catheters.
     - `dvh_metric_goals`: dict := The DVH metric goals for the optimization.
@@ -47,33 +48,35 @@ def find_max_geometry_stats(
         unit="patient",
         ):
         print(f"Processing patient: {dcm_dir.name}")
-        clusterbox_optim = _load_dicom_to_cluster_box_optim(
-            dir_dcm=dcm_dir,
-            target_dose=target_dose,
-            dvh_metric_goals=dvh_metric_goals,
-            optimization_config_list=optimization_config_list,
-            config_cluster_box=config_cluster_box,
-        )
-        # todo make sure the physical catheter table works with zero dwell times.
-        physical_catheter_table = clusterbox_optim.get_physical_catheter_table()
-        stats = pd.Series({
-            "patient_id": dcm_dir.name,
-            "max_num_catheters": physical_catheter_table.num_catheters,
-            "max_num_dwells": physical_catheter_table.num_dwell_positions,
-            **clusterbox_optim.plan.get_structure_volumes(),
-            **clusterbox_optim.timing_dict,
-        })
-        stats_list.append(stats)
-        clusterbox_optim.export_to(
-            out_dir=dir_out / dcm_dir.name,
-        )
+        for scenario_name, config_cluster_box in scenarios.items():
+            clusterbox_optim = _load_dicom_to_cluster_box_optim(
+                dir_dcm=dcm_dir,
+                target_dose=target_dose,
+                dvh_metric_goals=dvh_metric_goals,
+                optimization_config_list=optimization_config_list,
+                config_cluster_box=config_cluster_box,
+            )
+            # todo make sure the physical catheter table works with zero dwell times.
+            physical_catheter_table = clusterbox_optim.get_physical_catheter_table()
+            stats = pd.Series({
+                "scenario": scenario_name,
+                "patient_id": dcm_dir.name,
+                "generation_mode": config_cluster_box.generation_mode,
+                "max_num_catheters": physical_catheter_table.num_catheters,
+                "max_num_dwells": physical_catheter_table.num_dwell_positions,
+                **clusterbox_optim.plan.get_structure_volumes(),
+                **clusterbox_optim.timing_dict,
+            })
+            stats_list.append(stats)
+            clusterbox_optim.export_to(
+                out_dir=dir_out / scenario_name / dcm_dir.name,
+            )
         # XXX for debugging
         break
     pd.DataFrame(stats_list).to_csv(
         dir_out /
-        f"max_geometry_stats_{config_cluster_box.generation_mode}.csv",
+        f"max_geometry_stats.csv",
         index=False)
-
 
 def _load_dicom_to_cluster_box_optim(
     dir_dcm: Path,
@@ -213,13 +216,11 @@ if __name__ == "__main__":
                 generation_mode = "cvt",
                 ),
     }
-    for scenario_name, config_cluster_box in scenarios.items():
-        print(f"Running scenario: {scenario_name}")
-        find_max_geometry_stats(
-            config_cluster_box=config_cluster_box,
-            list_dcm=list_dcm,
-            target_dose=target_dose,
-            dvh_metric_goals=dvh_metric_goals,
-            optimization_config_list=optimization_config_list,
-            dir_out=dir_out / scenario_name,
+    find_max_geometry_stats(
+        scenarios = scenarios,
+        list_dcm=list_dcm,
+        target_dose=target_dose,
+        dvh_metric_goals=dvh_metric_goals,
+        optimization_config_list=optimization_config_list,
+        dir_out=dir_out
         )
