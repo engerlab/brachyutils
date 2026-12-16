@@ -47,6 +47,11 @@ def find_max_geometry_stats(
         desc=f"Processing {len(list_dcm)} patients",
         unit="patient",
         ):
+        # XXX for debugging {
+        # if "p10_body" not in dcm_dir.name:
+        #     continue
+        # }
+
         print(f"Processing patient: {dcm_dir.name}")
         for scenario_name, config_cluster_box in scenarios.items():
             clusterbox_optim = _load_dicom_to_cluster_box_optim(
@@ -72,7 +77,7 @@ def find_max_geometry_stats(
                 out_dir=dir_out / scenario_name / dcm_dir.name,
             )
         # XXX for debugging
-        break
+        # break
     pd.DataFrame(stats_list).to_csv(
         dir_out /
         f"max_geometry_stats.csv",
@@ -93,6 +98,7 @@ def _load_dicom_to_cluster_box_optim(
         dvh_metric_goals=dvh_metric_goals,
         optimization_config_list=optimization_config_list,
         strict_name_match=False,
+        from_delivered_dwellpositions=True,
     )
     mean_catheter_angle, _ = plan.catheter_table.get_mean_catheter_angle()
     config_cluster_box.box_rotation_deg = mean_catheter_angle
