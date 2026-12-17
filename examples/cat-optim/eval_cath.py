@@ -63,7 +63,7 @@ def find_max_geometry_stats(
             )
             # todo make sure the physical catheter table works with zero dwell times.
             physical_catheter_table = clusterbox_optim.get_physical_catheter_table()
-            optimization_stats = get_optimization_result_stats(clusterbox_optim)
+            optimization_stats = get_optimization_result_stats(clusterbox_optim.optimization_object)
             stats = pd.Series({
                 "scenario": scenario_name,
                 "patient_id": dcm_dir.name,
@@ -79,7 +79,7 @@ def find_max_geometry_stats(
                 out_dir=dir_out / scenario_name / dcm_dir.name,
             )
         # XXX for debugging
-        # break
+        break
     pd.DataFrame(stats_list).to_csv(
         dir_out /
         f"max_geometry_stats.csv",
