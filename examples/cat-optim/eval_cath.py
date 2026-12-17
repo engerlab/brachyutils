@@ -5,7 +5,7 @@ from tqdm import tqdm
 from brachyutils import load_dicom_to_plan
 from brachyutils import ClusterBoxOptim
 from brachyutils import Config_ClusterBox, Config_Catheter_Rotation, Optimization_Config
-
+from brachyutils.planning.optimization.optim_cath.dosimetric_gurobi import get_optimization_result_stats
 def find_max_geometry_stats(
     scenarios: dict,
     list_dcm: list[Path],
@@ -63,6 +63,7 @@ def find_max_geometry_stats(
             )
             # todo make sure the physical catheter table works with zero dwell times.
             physical_catheter_table = clusterbox_optim.get_physical_catheter_table()
+            optimization_stats = get_optimization_result_stats(clusterbox_optim)
             stats = pd.Series({
                 "scenario": scenario_name,
                 "patient_id": dcm_dir.name,
@@ -71,6 +72,7 @@ def find_max_geometry_stats(
                 "max_num_dwells": physical_catheter_table.num_dwell_positions,
                 **clusterbox_optim.plan.get_structure_volumes(),
                 **clusterbox_optim.timing_dict,
+                **optimization_stats["num_voxels_optimized"],
             })
             stats_list.append(stats)
             clusterbox_optim.export_to(
@@ -138,8 +140,8 @@ if __name__ == "__main__":
             penalty_weight_linear=300,
             penalty_weight_quadratic=1,
             penalty_weight_uniformity=1,
-            # penalty_weight_hotspot=1,
-            # hotspot_threshold=1.5,
+            penalty_weight_hotspot=1,
+            hotspot_threshold=1.5,
             # penalty_weight_variance_time=1,
             mask_margin_mm=0,
             spacing_mm=3,
@@ -151,7 +153,7 @@ if __name__ == "__main__":
             penalty_weight_linear=1,
             penalty_weight_quadratic=1,
             mask_margin_mm=0,
-            spacing_mm=3),
+            spacing_mm=1),
         Optimization_Config(
             structure_name="RECTUM",
             is_target=False,

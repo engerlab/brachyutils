@@ -1239,6 +1239,6 @@ def get_optimization_result_stats(
     return {
         "dvh_metrics": dvh_metrics,
         "catheter_table_stats": catheter_table_stats,
-        "num_voxels_optimized": num_voxels_optimized,
+        "num_voxels_optimized": {f"num_voxels({k})": v for k, v in num_voxels_optimized.items()},
         "optimization_timing": optimization_timing,
     }

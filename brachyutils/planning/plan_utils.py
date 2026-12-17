@@ -1386,7 +1386,7 @@ config do not match for structure {struc.name}"
         """
         structure_volumes = {}
         for structure in self.structure_list:
-            structure_volumes[structure.name] = structure.volume
+            structure_volumes[f"vol({structure.name})"] = structure.volume
         return structure_volumes
 
     def _set_control_ring_structure(
