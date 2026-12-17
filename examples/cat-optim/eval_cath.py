@@ -189,7 +189,23 @@ if __name__ == "__main__":
                 box_margin_mm = 3,
                 generation_mode = "cvt",
                 ),
-        "angled-insertion":
+        "angled-insertion-1":
+            Config_ClusterBox(
+                num_physical_catheters=20,
+                dose_grid_spacing=1.0,
+                box_rotation_deg=0,
+                insertion_point_spacing_mm=5,
+                num_decision_planes=2,
+                config_catheter_rotation=Config_Catheter_Rotation(
+                        x_angle_max = 5,
+                        y_angle_max = 5,
+                    ),
+                oar_collision_margin_mm = 3,
+                segment_collision_margin_mm = 5.1,
+                box_margin_mm = 3,
+                generation_mode = "cvt",
+                ),
+        "angled-insertion-2":
             Config_ClusterBox(
                 num_physical_catheters=20,
                 dose_grid_spacing=1.0,
@@ -205,7 +221,39 @@ if __name__ == "__main__":
                 box_margin_mm = 3,
                 generation_mode = "cvt",
                 ),
-        "curvilinear":             
+        "angled-insertion-3":
+            Config_ClusterBox(
+                num_physical_catheters=20,
+                dose_grid_spacing=1.0,
+                box_rotation_deg=0,
+                insertion_point_spacing_mm=5,
+                num_decision_planes=2,
+                config_catheter_rotation=Config_Catheter_Rotation(
+                        x_angle_max = 15,
+                        y_angle_max = 15,
+                    ),
+                oar_collision_margin_mm = 3,
+                segment_collision_margin_mm = 5.1,
+                box_margin_mm = 3,
+                generation_mode = "cvt",
+                ),
+        "curvilinear-1":
+            Config_ClusterBox(
+                num_physical_catheters=20,
+                dose_grid_spacing=1.0,
+                box_rotation_deg=0,
+                insertion_point_spacing_mm=5,
+                num_decision_planes=4,
+                config_catheter_rotation=Config_Catheter_Rotation(
+                        x_angle_max = 5,
+                        y_angle_max = 5,
+                    ),
+                oar_collision_margin_mm = 3,
+                segment_collision_margin_mm = 5.1,
+                box_margin_mm = 3,
+                generation_mode = "cvt",
+                ),
+        "curvilinear-2":
             Config_ClusterBox(
                 num_physical_catheters=20,
                 dose_grid_spacing=1.0,
@@ -215,6 +263,70 @@ if __name__ == "__main__":
                 config_catheter_rotation=Config_Catheter_Rotation(
                         x_angle_max = 10,
                         y_angle_max = 10,
+                    ),
+                oar_collision_margin_mm = 3,
+                segment_collision_margin_mm = 5.1,
+                box_margin_mm = 3,
+                generation_mode = "cvt",
+                ),
+        "curvilinear-3":
+            Config_ClusterBox(
+                num_physical_catheters=20,
+                dose_grid_spacing=1.0,
+                box_rotation_deg=0,
+                insertion_point_spacing_mm=5,
+                num_decision_planes=4,
+                config_catheter_rotation=Config_Catheter_Rotation(
+                        x_angle_max = 15,
+                        y_angle_max = 15,
+                    ),
+                oar_collision_margin_mm = 3,
+                segment_collision_margin_mm = 5.1,
+                box_margin_mm = 3,
+                generation_mode = "cvt",
+                ),
+        "curvilinear-4":
+            Config_ClusterBox(
+                num_physical_catheters=20,
+                dose_grid_spacing=1.0,
+                box_rotation_deg=0,
+                insertion_point_spacing_mm=5,
+                num_decision_planes=3,
+                config_catheter_rotation=Config_Catheter_Rotation(
+                        y_angle_max = 5,
+                        x_angle_max = 5,
+                    ),
+                oar_collision_margin_mm = 3,
+                segment_collision_margin_mm = 5.1,
+                box_margin_mm = 3,
+                generation_mode = "cvt",
+                ),
+        "curvilinear-5":
+            Config_ClusterBox(
+                num_physical_catheters=20,
+                dose_grid_spacing=1.0,
+                box_rotation_deg=0,
+                insertion_point_spacing_mm=5,
+                num_decision_planes=3,
+                config_catheter_rotation=Config_Catheter_Rotation(
+                        y_angle_max = 10,
+                        x_angle_max = 10,
+                    ),
+                oar_collision_margin_mm = 3,
+                segment_collision_margin_mm = 5.1,
+                box_margin_mm = 3,
+                generation_mode = "cvt",
+                ),
+        "curvilinear-6":
+            Config_ClusterBox(
+                num_physical_catheters=20,
+                dose_grid_spacing=1.0,
+                box_rotation_deg=0,
+                insertion_point_spacing_mm=5,
+                num_decision_planes=3,
+                config_catheter_rotation=Config_Catheter_Rotation(
+                        y_angle_max = 15,
+                        x_angle_max = 15,
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
