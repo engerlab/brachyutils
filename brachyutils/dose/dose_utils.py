@@ -409,6 +409,7 @@ class BrachyDose:
         ### Dependencies:
         - pydicom
         """
+        import pydicom
         from opentps.core.io.dicomIO import readDicomDose
 
         assert os.path.basename(pth_RD_dicom).startswith(
@@ -427,6 +428,22 @@ class BrachyDose:
                     "The z spacing is not defined in the dicom file and the x and y spacing are not the same. Z spacing is set to 1mm.",
                     stacklevel=2,
                 )
+
+        # Work around an OpenTPS readDicomDose bug: when GridFrameOffsetVector is descending,
+        # it puts the z origin one slice too low (uses n instead of n - 1 slices).
+        # Recompute the origin from the header: it is the z of the lowest slice.
+        ds = pydicom.dcmread(pth_RD_dicom, stop_before_pixels=True)
+        if "GridFrameOffsetVector" in ds and len(ds.GridFrameOffsetVector) > 1:
+            offsets = np.array(ds.GridFrameOffsetVector, dtype=float)
+            ipp_z = float(ds.ImagePositionPatient[2])
+            is_absolute = offsets[0] != 0 and np.isclose(offsets[0], ipp_z)
+            z = offsets if is_absolute else ipp_z + offsets
+            origin = np.array(self.dose_image.origin, dtype=float)
+            origin[2] = z.min()
+            self.dose_image.origin = origin
+            # Also fix the stored offsets (OpenTPS uses a float np.arange that can be off by one)
+            dz = self.dose_image.spacing[2]
+            self.dose_image.gridFrameOffsetVector = [i * dz for i in range(self.dose_image.imageArray.shape[2])]
 
         self.voxel_edges = self.get_voxel_edges()
 
