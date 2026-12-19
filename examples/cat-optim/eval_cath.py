@@ -105,7 +105,7 @@ def _load_dicom_to_cluster_box_optim(
     mean_catheter_angle, _ = plan.catheter_table.get_mean_catheter_angle()
     config_cluster_box.box_rotation_deg = mean_catheter_angle
     plan.catheter_table = None  # remove the original catheter table to avoid confusion
-    plan.setup_optimization(
+    plan.setup_optimization( # TODO: debug this shit!
         optimization_config_list=optimization_config_list,
         strict_name_match=False,
         )
