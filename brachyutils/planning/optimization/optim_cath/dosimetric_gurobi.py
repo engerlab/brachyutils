@@ -1228,10 +1228,13 @@ def get_optimization_result_stats(
     """
     dvh_metrics = catheter_table_optim.plan.get_dvh_metrics()
     catheter_table_stats = catheter_table_optim.plan.catheter_table.get_stats()
-    num_voxels_optimized = {
-        optim_config.structure_name: optim_config.num_dose_points
-        for optim_config in catheter_table_optim.plan.optimization_config_dict.values()
-    }
+    num_voxels_optimized = {}
+    for optim_config in catheter_table_optim.plan.optimization_config_dict.values():
+        if optim_config.is_target:
+            num_voxels_optimized["hotspots"] = optim_config.hotspot_num_dose_points
+        num_voxels_optimized[optim_config.structure_name] = np.array(
+            optim_config.num_dose_points).sum()
+
     optimization_timing = {
         "build_time": catheter_table_optim.build_time,
         "solve_time": catheter_table_optim.solve_time,
