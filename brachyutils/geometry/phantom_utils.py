@@ -382,6 +382,7 @@ Please provide either the structure_set or the path of the structure file."
         ### Outputs:
         - mask_dict:dict :=  a dictionary with the queried structure name as key and the mask as value.
         """
+        self._update_structure_names()
         assert (
             self.structure_set is not None or self.cached_structure_masks is not None
         ), "structure masks have not been loaded yet. please run load_structure_file() first"
@@ -1132,6 +1133,8 @@ Please provide either the structure_set or the path of the structure file."
             - None
         """
         self.structure_names = [structure.name for structure in self.structure_set.contours]
+        self.structure_names.extend(list(self.cached_structure_masks.keys()))
+        self.structure_names = list(set(self.structure_names))
 
     def rename_structures(self, structure_name_dict: dict) -> None:
         r"""
