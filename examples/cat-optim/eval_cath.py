@@ -153,7 +153,7 @@ if __name__ == "__main__":
             penalty_weight_linear=1,
             penalty_weight_quadratic=1,
             mask_margin_mm=0,
-            spacing_mm=1),
+            spacing_mm=2),
         Optimization_Config(
             structure_name="RECTUM",
             is_target=False,
@@ -188,7 +188,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 3,
+                box_margin_mm = 6,
                 generation_mode = "cvt",
                 ),
         "angled-insertion-1":
@@ -204,7 +204,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 3,
+                box_margin_mm = 6,
                 generation_mode = "cvt",
                 ),
         "angled-insertion-2":
@@ -220,7 +220,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 3,
+                box_margin_mm = 6,
                 generation_mode = "cvt",
                 ),
         "angled-insertion-3":
@@ -236,7 +236,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 3,
+                box_margin_mm = 6,
                 generation_mode = "cvt",
                 ),
         "curvilinear-1":
@@ -252,7 +252,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 3,
+                box_margin_mm = 6,
                 generation_mode = "cvt",
                 ),
         "curvilinear-2":
@@ -268,7 +268,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 3,
+                box_margin_mm = 6,
                 generation_mode = "cvt",
                 ),
         "curvilinear-3":
@@ -284,7 +284,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 3,
+                box_margin_mm = 6,
                 generation_mode = "cvt",
                 ),
         "curvilinear-4":
@@ -300,7 +300,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 3,
+                box_margin_mm = 6,
                 generation_mode = "cvt",
                 ),
         "curvilinear-5":
@@ -316,7 +316,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 3,
+                box_margin_mm = 6,
                 generation_mode = "cvt",
                 ),
         "curvilinear-6":
@@ -332,7 +332,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 3,
+                box_margin_mm = 6,
                 generation_mode = "cvt",
                 ),
     }

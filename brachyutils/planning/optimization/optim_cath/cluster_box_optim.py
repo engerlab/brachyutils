@@ -290,10 +290,9 @@ class ClusterBoxOptim:
             mask_type="mesh",
             strict_name_match=False,
         )
-
         # # crop and resample the phantom to the bounding box of the target structures.
         plan.phantom.crop_by_contour(
-            contour_name=structure_names_list,
+            contour_name=list(mesh_dict.keys()),
             strict_name_match=False,
             marginInMM=config_cluster_box.box_margin_mm
         )

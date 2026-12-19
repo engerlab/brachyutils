@@ -1436,7 +1436,6 @@ config do not match for structure {struc.name}"
             )
         new_ring_optim_config = optimization_config.to_dict()
         new_ring_optim_config["mask_margin_mm"] = 0
-        self.phantom.cached_structure_masks[optimization_config.structure_name] = ring_mask
         self.structure_list.append(
             BrachyStructure(
                 name=optimization_config.structure_name,
