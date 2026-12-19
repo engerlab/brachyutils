@@ -290,7 +290,7 @@ class BrachyPlan:
         if optimization_config_list is not None:
             self.setup_optimization(
                 optimization_config_list,
-                self.structure_list,
+                # self.structure_list,
                 add_hotspots_to_phantom=kwargs.get("add_hotspots_to_phantom", False),
                 one_hotspot_mask=kwargs.get("one_hotspot_mask", False),
                 strict_name_match=kwargs.get("strict_name_match", True)
@@ -1133,7 +1133,7 @@ class BrachyPlan:
     def setup_optimization(
         self, 
         optimization_config_list:List[Optimization_Config] | Path | str,
-        structure_list:List[BrachyStructure],
+        # structure_list:List[BrachyStructure],
         add_hotspots_to_phantom:bool=False,
         one_hotspot_mask:bool=False,
         strict_name_match:bool = True,
@@ -1195,7 +1195,7 @@ class BrachyPlan:
                     target_optim_config=config,
                     add_hotspots_to_phantom=add_hotspots_to_phantom,
                     one_hotspot_mask=one_hotspot_mask)
-            for struc in structure_list:
+            for struc in self.structure_list:
                 if strict_name_match:
                     structure_matched = config.structure_name.lower() == struc.name.lower()
                 else:

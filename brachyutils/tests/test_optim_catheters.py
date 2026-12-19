@@ -127,7 +127,7 @@ def test_catheter_table_optim(
     ]
     plan.setup_optimization(
         optimization_config_list=optimization_config_list,
-        structure_list=plan.structure_list,
+        # structure_list=plan.structure_list,
         strict_name_match=False,
         one_hotspot_mask=False,
     )

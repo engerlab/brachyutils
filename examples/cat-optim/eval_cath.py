@@ -98,13 +98,17 @@ def _load_dicom_to_cluster_box_optim(
         load_dicom_prescription_dose=False,
         prescription_dose=target_dose,
         dvh_metric_goals=dvh_metric_goals,
-        optimization_config_list=optimization_config_list,
+        # optimization_config_list=optimization_config_list,
         strict_name_match=False,
         from_delivered_dwellpositions=True,
     )
     mean_catheter_angle, _ = plan.catheter_table.get_mean_catheter_angle()
     config_cluster_box.box_rotation_deg = mean_catheter_angle
     plan.catheter_table = None  # remove the original catheter table to avoid confusion
+    plan.setup_optimization(
+        optimization_config_list=optimization_config_list,
+        strict_name_match=False,
+        )
     cbox_optim = ClusterBoxOptim(
         plan=plan,
         config_cluster_box=config_cluster_box,
