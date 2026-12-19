@@ -1398,7 +1398,7 @@ config do not match for structure {struc.name}"
         r"""
         ### Purpose:
         - to create a control ring structure around the target structure for optimization.
-
+        Add it to the plan structure list, the phantom and the optimization config dict
         ### Inputs:
         - self := the BrachyPlan object
         - optimization_config := the optimization config object that contains the parameters for 
@@ -1436,6 +1436,7 @@ config do not match for structure {struc.name}"
             )
         new_ring_optim_config = optimization_config.to_dict()
         new_ring_optim_config["mask_margin_mm"] = 0
+        self.phantom.cached_structure_masks[optimization_config.structure_name] = ring_mask
         self.structure_list.append(
             BrachyStructure(
                 name=optimization_config.structure_name,
@@ -1443,6 +1444,7 @@ config do not match for structure {struc.name}"
                 optimization_config=new_ring_optim_config
             )
         )
+        self.optimization_config_dict[optimization_config.structure_name] = new_ring_optim_config
 
 def _gen_hotspot_mask(
     dwellpair: dict,
