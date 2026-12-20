@@ -224,14 +224,27 @@ class ClusterBoxOptim:
         self.optimization_object: CatheterTableOptim_Gurobi = None
         self.geometric_constraint_dict = None
         self.timing_dict = None
+        self.optimization_structure_names = None
 
         self.plan = self.validate_plan_initialization(plan=plan)
         self.original_phantom = deepcopy(self.plan.phantom)
+        self.optimization_structure_names = []
+
+        for optim_config in optimization_config_list:
+            for structure in self.plan.structure_list:
+                if strict_name_match:
+                    if optim_config.structure_name.lower() == structure.name.lower():
+                        self.optimization_structure_names.append(structure.name)
+                        break
+                else:
+                    if optim_config.structure_name.lower() in structure.name.lower():
+                        self.optimization_structure_names.append(structure.name)
+                        break
 
         t0 = time()
         self.cluster_box = self.get_cluster_box_from_plan(
             plan= self.plan,
-            config_cluster_box= config_cluster_box)
+            config_cluster_box=config_cluster_box,)
         t1 = time()
         self.generate_dose_rates(
             plan=self.plan,
@@ -272,7 +285,7 @@ class ClusterBoxOptim:
     def get_cluster_box_from_plan(
         self,
         plan:BrachyPlan,
-        config_cluster_box: Config_ClusterBox
+        config_cluster_box: Config_ClusterBox,
         ) -> ClusterBox:
         r"""
         ### Purpose:
@@ -287,10 +300,9 @@ class ClusterBoxOptim:
         ### Outputs:
         - cluster_box: ClusterBox := The generated cluster box object.
         """
-        structure_names_list = list(plan.optimization_config_dict.keys())
         target_structure_names = plan.target_structure_names
         mesh_dict = plan.phantom.get_structure_mask(
-            query_structure_list=structure_names_list,
+            query_structure_list=self.optimization_structure_names,
             mask_type="mesh",
             strict_name_match=False,
         )
@@ -300,7 +312,6 @@ class ClusterBoxOptim:
             strict_name_match=False,
             marginInMM=config_cluster_box.box_margin_mm
         )
-
         cluster_box = ClusterBox(
             structure_dict=mesh_dict,
             target_structure_names=target_structure_names,

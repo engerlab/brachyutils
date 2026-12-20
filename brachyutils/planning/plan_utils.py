@@ -1002,7 +1002,10 @@ class BrachyPlan:
         if export_config_plan_and_mac.body_mesh_name is not None:
             sim_obj.pth_body_stl = export_config_plan_and_mac.pth_body_stl.name
             sim_obj.body_material = export_config_plan_and_mac.body_mesh_material
-            body_mask = self.phantom.get_structure_mask([export_config_plan_and_mac.body_mesh_name], mask_type = ROIMask, strict_name_match=False)[export_config_plan_and_mac.body_mesh_name]
+            body_mask = self.phantom.get_structure_mask(
+                [export_config_plan_and_mac.body_mesh_name],
+                mask_type = ROIMask,
+                strict_name_match=False)[export_config_plan_and_mac.body_mesh_name]
 
             from brachyutils.geometry.phantom_utils import mask_to_stl
 

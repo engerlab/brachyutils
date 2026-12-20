@@ -98,7 +98,6 @@ def _load_dicom_to_cluster_box_optim(
         load_dicom_prescription_dose=False,
         prescription_dose=target_dose,
         dvh_metric_goals=dvh_metric_goals,
-        # optimization_config_list=optimization_config_list,
         strict_name_match=False,
         from_delivered_dwellpositions=True,
     )
