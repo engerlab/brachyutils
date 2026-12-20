@@ -78,8 +78,11 @@ def find_max_geometry_stats(
             clusterbox_optim.export_to(
                 out_dir=dir_out / scenario_name / dcm_dir.name,
             )
+            # XXX for debugging
+            break
         # XXX for debugging
         break
+
     pd.DataFrame(stats_list).to_csv(
         dir_out /
         f"max_geometry_stats.csv",
@@ -189,7 +192,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 6,
+                box_margin_mm = [6, 6, 3],
                 generation_mode = "cvt",
                 ),
         "angled-insertion-1":

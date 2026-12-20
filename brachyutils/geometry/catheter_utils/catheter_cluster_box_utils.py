@@ -24,7 +24,7 @@ PROX_SAMPLES   = 40     # samples along each line for proximity check
 
 def obb_planes(
     meshes: list | dict,
-    margin_mm: float = 10.0,
+    margin_mm: float | List[float] = 10.0,
     box_rotation_deg: float = 0,
     num_planes: int = 2,
 ) -> dict:
@@ -50,14 +50,21 @@ def obb_planes(
         raise ValueError(
             "box_rotation_deg should be less than 45 degrees to avoid excessive distortion of the catheter box."
         )
-    if margin_mm < 0:
-        raise ValueError("margin_mm must be non-negative.")
+    if isinstance(margin_mm, float):
+        if margin_mm < 0:
+            raise ValueError("margin_mm must be non-negative.")
+    if isinstance(margin_mm, list):
+        if len(margin_mm) != 3:
+            raise ValueError("margin_mm list must have exactly 3 elements")
+        for i in range(3):
+            if margin_mm[i] < 0:
+                raise ValueError("margin_mm must be non-negative.")
     if len(meshes) == 0:
         raise ValueError("meshes must contain at least one mesh.")
 
     # Stack all vertices once: fastest path, no mesh copies
     if isinstance(meshes, dict):
-        meshes = list(meshes.values)
+        meshes = list(meshes.values())
     vertices = np.vstack([np.asarray(mesh.vertices) for mesh in meshes])
     if vertices.shape[0] == 0:
         raise ValueError("Input meshes contain no vertices.")
@@ -83,8 +90,8 @@ def obb_planes(
 
     # 7. AABB of negatively rotated vertices, then add margin
     bounds_neg = np.array(
-        [vertices_neg.min(axis=0) - margin_mm,
-         vertices_neg.max(axis=0) + margin_mm],
+        [vertices_neg.min(axis=0) - np.array(margin_mm),
+         vertices_neg.max(axis=0) + np.array(margin_mm)],
         dtype=float
     )
 

@@ -194,7 +194,7 @@ to all insertion points.")
 catheter segments and organs at risk (OARs) (mm).")
     segment_collision_margin_mm: float = Field(default=5, description="the collision margin between \
 catheter segments (mm). Measured as center of the catheter segments.")
-    box_margin_mm: float = Field(default=0, description="The margin between the box boundaries and the OARs")
+    box_margin_mm: float | List[float] = Field(default=0, description="The margin between the box boundaries and the OARs")
     generation_mode: Literal["tree", "cvt"] = Field("tree", description="The mode of generating the catheter box. \
 'tree' mode generates a tree structure of segments on a grid according to `insesrtion_point_spacing_mm`, \
 while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")

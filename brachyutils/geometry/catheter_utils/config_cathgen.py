@@ -93,7 +93,7 @@ to all insertion points.")
 catheter segments and organs at risk (OARs) (mm).")
     segment_collision_margin_mm: float = Field(default=5, description="the collision margin between \
 catheter segments (mm). Measured as center of the catheter segments.")
-    box_margin_mm: float = Field(default=0, description="The margin between the box boundaries and the OARs")
+    box_margin_mm: float | List[float] = Field(default=0, description="The margin between the box boundaries and the OARs")
     generation_mode: Literal["tree", "cvt"] = Field("cvt", description="The mode of generating the catheter box. \
 'tree' mode generates a tree structure of segments on a grid according to `insesrtion_point_spacing_mm`, \
 while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
@@ -108,5 +108,13 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
 be a single int specifying the max or a list of two ints specifying the min and max")
         if self.generation_mode == "cvt":
             assert (isinstance(self.num_physical_catheters, int) and self.num_physical_catheters > 0,
-                    "Number of physical catheters must be a positive integer")            
+                    "Number of physical catheters must be a positive integer")
+        if isinstance(self.box_margin_mm, float):
+            self.box_margin_mm = [self.box_margin_mm] * 3
+        if isinstance(self.box_margin_mm, list):
+            if len(self.box_margin_mm) != 3:
+                raise ValueError("Box margin list must have exactly 3 elements")
+            for i in range(3):
+                if self.box_margin_mm[i] < 0:
+                    raise ValueError("Box margin must be non-negative")
         return self
