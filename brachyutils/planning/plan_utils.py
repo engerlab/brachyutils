@@ -290,7 +290,6 @@ class BrachyPlan:
         if optimization_config_list is not None:
             self.setup_optimization(
                 optimization_config_list,
-                # self.structure_list,
                 add_hotspots_to_phantom=kwargs.get("add_hotspots_to_phantom", False),
                 one_hotspot_mask=kwargs.get("one_hotspot_mask", False),
                 strict_name_match=kwargs.get("strict_name_match", True)
@@ -1133,7 +1132,6 @@ class BrachyPlan:
     def setup_optimization(
         self, 
         optimization_config_list:List[Optimization_Config] | Path | str,
-        # structure_list:List[BrachyStructure],
         add_hotspots_to_phantom:bool=False,
         one_hotspot_mask:bool=False,
         strict_name_match:bool = True,
@@ -1149,7 +1147,6 @@ class BrachyPlan:
         - optimization_config_list := a list of Optimization_Config objects or a path to a json file
         that contains the list of optimization config objects. Look at Optimization_Config 
         for more info on the fields of the optimization config object.
-        - structure_list := a list of BrachyStructure objects that represent the structures in the plan.
         - add_hotspots_to_phantom := whether to add the hotspot estimator structures to the phantom.
         - strict_name_match := whether to match the structure names exactly or as substrings.
 

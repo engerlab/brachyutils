@@ -4,7 +4,7 @@ from collections import defaultdict
 from pathlib import Path
 from brachyutils.geometry.catheter_utils.catheter_cluster_box import ClusterBox
 from brachyutils.geometry.catheter_utils import CatheterTable, Catheter
-from brachyutils.planning.optimization.optim_configs import Constraint_Config
+from brachyutils.planning.optimization.optim_configs import Constraint_Config, Optimization_Config
 from brachyutils.brachy_types import BrachyPlan
 from brachyutils.planning.optimization.optim_cath.dosimetric_gurobi import CatheterTableOptim_Gurobi 
 from brachyutils.geometry.catheter_utils.config_cathgen import Config_ClusterBox
@@ -202,6 +202,8 @@ class ClusterBoxOptim:
         self,
         plan:BrachyPlan,
         config_cluster_box: Config_ClusterBox,
+        optimization_config_list: list[Optimization_Config],
+        strict_name_match=False,
         solve_time_limit: float = 300.0,
         ):
         r"""
@@ -237,6 +239,8 @@ class ClusterBoxOptim:
         t2 = time()
         self.optimization_object = self.build_optimization_object(
             plan=self.plan,
+            optimization_config_list=optimization_config_list,
+            strict_name_match=strict_name_match,
             solve_time_limit=solve_time_limit)
         t3 = time()
         self.set_geometric_constraints(
@@ -259,8 +263,8 @@ class ClusterBoxOptim:
             raise ValueError("The plan.prescription_dose is None. Please set it to a value before proceeding.")
         if plan.structure_list is None or len(plan.structure_list) == 0:
             raise ValueError("The plan.structure_list is None or empty. Please load structures into the plan before proceeding.")
-        if plan.optimization_config_dict is None or len(plan.optimization_config_dict) == 0:
-            raise ValueError("The plan.optimization_config_dict is None or empty. Please load optimization configurations into the plan before proceeding.")
+        # if plan.optimization_config_dict is None or len(plan.optimization_config_dict) == 0:
+        #     raise ValueError("The plan.optimization_config_dict is None or empty. Please load optimization configurations into the plan before proceeding.")
         if plan.dvh_metric_goals is None or len(plan.dvh_metric_goals) == 0:
             raise ValueError("The plan dvh metric goals is empty. please load the dvh metric goals.")
         return plan
@@ -354,12 +358,18 @@ class ClusterBoxOptim:
     def build_optimization_object(
         self,
         plan: BrachyPlan,
+        optimization_config_list: list[Optimization_Config],
+        strict_name_match: bool = False,
         solve_time_limit: float = 300.0,
         ):
         r"""
         ### Purpose:
         - To build the initial optimization model.
         """
+        plan.setup_optimization(
+            optimization_config_list=optimization_config_list,
+            strict_name_match=strict_name_match,
+        )
         print("Building optimization model for the cluster")
         optim_obj = CatheterTableOptim_Gurobi(
             plan=plan,
