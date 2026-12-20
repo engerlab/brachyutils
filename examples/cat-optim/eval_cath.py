@@ -167,7 +167,7 @@ if __name__ == "__main__":
         Optimization_Config(
             structure_name="CONTROL_RING(CTV)",
             is_target=False,
-            dose_voxel_goal=0,
+            dose_voxel_goal=target_dose*0.5,
             penalty_weight_linear=1,
             penalty_weight_quadratic=1,
             mask_margin_mm=3,
