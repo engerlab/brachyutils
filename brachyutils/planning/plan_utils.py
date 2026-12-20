@@ -1399,12 +1399,20 @@ config do not match for structure {struc.name}"
         ### Purpose:
         - to create a control ring structure around the target structure for optimization.
         Add it to the plan structure list, the phantom and the optimization config dict
+        
+        The size of the control ring is determined by the `mask_margin_mm` parameter in the optimization config.
+        but that requires us to reset the mask margin to zero for the control ring optimization config after
+        the structure has been dilated to create the control ring.
+        
+        TODO: This is form is temporary and needs to be improved after I settle on how to manage
+        structures and their optimization configs consistently.
+        
         ### Inputs:
         - self := the BrachyPlan object
         - optimization_config := the optimization config object that contains the parameters for 
         the control ring structures
         - target_structure_names := a list of names of the target structures in the plan
-
+        - strict_name_match := a boolean indicating whether to match the target structure names strictly.
         ### Outputs:
         - None := a control ring structure is created and added to the optimization config of
         the target structure.
@@ -1434,8 +1442,8 @@ config do not match for structure {struc.name}"
             ring_mask.imageArray,
             ~target_mask.imageArray
             )
-        new_ring_optim_config = optimization_config.to_dict()
-        new_ring_optim_config["mask_margin_mm"] = 0
+        new_ring_optim_config = Optimization_Config(**optimization_config.to_dict())
+        new_ring_optim_config.mask_margin_mm = 0
         self.structure_list.append(
             BrachyStructure(
                 name=optimization_config.structure_name,
