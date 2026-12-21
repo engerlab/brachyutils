@@ -80,8 +80,8 @@ def find_max_geometry_stats(
             )
             # XXX for debugging
             break
-        # XXX for debugging
-        break
+        # # XXX for debugging
+        # break
 
     pd.DataFrame(stats_list).to_csv(
         dir_out /

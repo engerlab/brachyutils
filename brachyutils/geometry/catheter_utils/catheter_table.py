@@ -1063,7 +1063,7 @@ agree with the sum of dwells times that have dose rates ({sanity_time})")
         new dwell time = old dwell time x scaling factor
 
         ### Inputs:
-        - scaling_factor: flaot := All the dwell times are multiplied by this scaling factor.
+        - scaling_factor: float := All the dwell times are multiplied by this scaling factor.
 
         ### Outputs:
         - None := Changes the dwell times in place.
@@ -1085,18 +1085,18 @@ agree with the sum of dwells times that have dose rates ({sanity_time})")
         angles = []
         for catheter in self.catheters_list:
             angles.append(catheter.angle)
-        avg_angle = np.mean(angles)
-        std_angle = np.std(angles)
+        avg_angle = np.nanmean(angles)
+        std_angle = np.nanstd(angles)
         return avg_angle, std_angle
 
 def load_delivered_cathetertable_from_dicom(pth_dicom: Path) -> list:
     r"""
-    Purpose:
-        - Load the catheter table from a dicom file.
-    Inputs:
-        - pth_dicom: Path := the path to the dicom file containing the catheter table.
-    Outputs:
-        - None := will update the catheter table based on the dicom file.
+    ### Purpose:
+        - To load the catheter table from a DICOM file.
+    ### Inputs:
+        - pth_dicom: Path := the path to the DICOM file containing the catheter table.
+    ### Outputs:
+        - list := The list of catheters extracted from the DICOM file. Each catheter is represented as a dictionary containing its control points and other relevant information.
     """
     import pydicom
 
