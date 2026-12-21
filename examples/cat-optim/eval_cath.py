@@ -42,18 +42,19 @@ def find_max_geometry_stats(
         - `time_weight_tuning`: float := The time taken to tune the penalty weights for the optimization problem.
     """
     stats_list = []
-    for dcm_dir in tqdm(
-        list_dcm,
-        desc=f"Processing {len(list_dcm)} patients",
-        unit="patient",
+    for scenario_name, config_cluster_box in scenarios.items():
+        scenario_stats_list = []
+        for dcm_dir in tqdm(
+            list_dcm,
+            desc=f"Processing {len(list_dcm)} patients for {scenario_name}",
+            unit="patient",
         ):
-        # XXX for debugging {
-        # if "p10_body" not in dcm_dir.name:
-        #     continue
-        # }
+            # XXX for debugging {
+            # if "p10_body" not in dcm_dir.name:
+            #     continue
+            # }
 
-        print(f"Processing patient: {dcm_dir.name}")
-        for scenario_name, config_cluster_box in scenarios.items():
+            print(f"Processing patient: {dcm_dir.name}")
             clusterbox_optim = _load_dicom_to_cluster_box_optim(
                 dir_dcm=dcm_dir,
                 target_dose=target_dose,
@@ -78,15 +79,20 @@ def find_max_geometry_stats(
             clusterbox_optim.export_to(
                 out_dir=dir_out / scenario_name / dcm_dir.name,
             )
-            # XXX for debugging
+            scenario_stats_list.append(stats)
             break
-        # # XXX for debugging
-        # break
+
+        scenario_dir = dir_out / scenario_name
+        scenario_dir.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(scenario_stats_list).to_csv(
+            scenario_dir / "max_geometry_stats.csv",
+            index=False,
+        )
 
     pd.DataFrame(stats_list).to_csv(
-        dir_out /
-        f"max_geometry_stats.csv",
-        index=False)
+        dir_out / "max_geometry_stats.csv",
+        index=False,
+    )
 
 def _load_dicom_to_cluster_box_optim(
     dir_dcm: Path,
