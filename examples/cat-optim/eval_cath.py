@@ -80,7 +80,7 @@ def find_max_geometry_stats(
                 out_dir=dir_out / scenario_name / dcm_dir.name,
             )
             scenario_stats_list.append(stats)
-            break
+            # break
 
         scenario_dir = dir_out / scenario_name
         scenario_dir.mkdir(parents=True, exist_ok=True)
@@ -214,7 +214,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 6,
+                box_margin_mm = [6, 6, 3],
                 generation_mode = "cvt",
                 ),
         "angled-insertion-2":
@@ -230,7 +230,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 6,
+                box_margin_mm = [6, 6, 3],
                 generation_mode = "cvt",
                 ),
         "angled-insertion-3":
@@ -246,7 +246,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 6,
+                box_margin_mm = [6, 6, 3],
                 generation_mode = "cvt",
                 ),
         "curvilinear-1":
@@ -262,7 +262,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 6,
+                box_margin_mm = [6, 6, 3],
                 generation_mode = "cvt",
                 ),
         "curvilinear-2":
@@ -278,7 +278,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 6,
+                box_margin_mm = [6, 6, 3],
                 generation_mode = "cvt",
                 ),
         "curvilinear-3":
@@ -294,7 +294,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 6,
+                box_margin_mm = [6, 6, 3],
                 generation_mode = "cvt",
                 ),
         "curvilinear-4":
@@ -310,7 +310,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 6,
+                box_margin_mm = [6, 6, 3],
                 generation_mode = "cvt",
                 ),
         "curvilinear-5":
@@ -326,7 +326,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 6,
+                box_margin_mm = [6, 6, 3],
                 generation_mode = "cvt",
                 ),
         "curvilinear-6":
@@ -342,7 +342,7 @@ if __name__ == "__main__":
                     ),
                 oar_collision_margin_mm = 3,
                 segment_collision_margin_mm = 5.1,
-                box_margin_mm = 6,
+                box_margin_mm = [6, 6, 3],
                 generation_mode = "cvt",
                 ),
     }
