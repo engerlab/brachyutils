@@ -979,6 +979,7 @@ def set_dwell_coef_dict_per_structure(
 
         # build the coeff matricies
         for var, coeff in zip(dwell_vars, dose_rate_matrices):
+            coeff = np.nan_to_num(coeff, nan=0.0)
             structure.optimization_config.dwell_coef_dict[var.VarName] = coeff
 
 
