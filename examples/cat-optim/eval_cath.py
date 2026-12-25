@@ -8,7 +8,7 @@ from brachyutils import load_dicom_to_plan
 from brachyutils import ClusterBoxOptim
 from brachyutils import Config_ClusterBox, Config_Catheter_Rotation, Optimization_Config
 from brachyutils.planning.optimization.optim_cath.dosimetric_gurobi import get_optimization_result_stats
-def find_max_geometry_stats(
+def run_geometric_cluster_experiment(
     scenarios: dict,
     list_dcm: list[Path],
     target_dose: float,
@@ -484,7 +484,7 @@ if __name__ == "__main__":
                 generation_mode = "cvt",
                 ),
     }
-    # find_max_geometry_stats(
+    # run_geometric_cluster_experiment(
     #     scenarios = scenarios,
     #     list_dcm=list_dcm,
     #     target_dose=target_dose,
