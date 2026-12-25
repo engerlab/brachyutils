@@ -121,6 +121,82 @@ def _load_dicom_to_cluster_box_optim(
     )
     return cbox_optim
 
+def analyze_geometry_stats(
+    dir_out: Path,
+    list_scenario_names: list[str],
+    stats_file_name: str = "max_geometry_stats.csv"):
+    r"""
+    ### Purpose:
+    - To analyze the geometry statistics from the output directory of the catheter optimization setup.
+    we get the following:
+    - data that is the same for all scenarios:
+        - vol(structure_name): volume of each structure
+        - num_voxels(structure_name): number of dose points in each structure
+
+    - data that varies across scenarios:
+        - max_num_catheters: number of catheters used in each plan
+        - max_num_dwell: number of dwell positions for each plan
+        - time_build_cluster: time to build the cluster box
+        - time_dose_genertion: time to generate dose
+        - time_optimization_setup: time to setup optimization model
+        - time_geometric_constraint: time to set geometric constraints
+        - num_voxels(hotspots): number of dose points in the hotspots
+
+    we get the median and IQR range of the metrics across all scenarios.
+    The data that is the same for all scenarios will be reported once in a csv file named
+    `anatomy_stats.csv`. The scenario-specific statistics will be reported in `cluster_stats.csv`.
+    There will also be figures for each metric, comparing the violin plots across different scenarios.
+    all of the results are saved in `dir_out/setup-analysis`.
+
+    ### Inputs:
+    - `dir_out`: Path := the directory containing the optimization results.
+    - `list_scenario_names`: list[str] := a list of scenario names to be analyzed.
+    - `stats_file_name`: str := the name of the CSV file to save the analyzed statistics.
+
+    ### Output:
+    - None: The resutls of the analysis are written to:
+    - `dir_out/setup-analysis/anatomy_stats.csv`: CSV file containing the anatomy 
+    statistics that are the same for all scenarios.
+    - `dir_out/setup-analysis/cluster_stats.csv`: CSV file containing the 
+    scenario-specific statistics.
+    - `dir_out/setup-analysis/metric.svg`: The figure for each metric, 
+    comparing the violin plots across different scenarios.
+    """
+    scenario_df = []
+    dir_analysis = dir_out / "setup-analysis"
+    dir_analysis.mkdir(parents=True, exist_ok=True)
+    anatomy_stats_file = dir_analysis / "anatomy_stats.csv"
+    cluster_stats_file = dir_analysis / "cluster_stats.csv"
+    for i, scenario_name in enumerate(list_scenario_names):
+        scenario_data_df = pd.read_csv(dir_out / scenario_name / stats_file_name)
+        aliases = {
+        "vol(BODY)": ["vol(BODY_BRACHY)"],
+        "vol(CTV)": ["vol(CTV_BRACHY)"],
+        "vol(RECTUM)": ["vol(RECTUM_BRACHY)"],
+        "vol(URETHRA)": ["vol(URETHRA_BRACHY)"],}
+        if i == 0:
+            for canonical, variants in aliases.items():
+                for variant in variants:
+                    scenario_data_df[canonical] = scenario_data_df[canonical].combine_first(
+                        scenario_data_df.pop(variant))
+            anatomy_columns = [
+                col for col in scenario_data_df.columns
+                if col.startswith("vol(") or col.startswith("num_voxels(")]
+            anatomy_data_df = scenario_data_df[anatomy_columns]
+            median_values = anatomy_data_df.median()
+            iqr_values = anatomy_data_df.quantile(0.75) - anatomy_data_df.quantile(0.25)
+            anatomy_stats = pd.DataFrame({
+                "median": median_values,
+                "iqr": iqr_values,
+                "mean": anatomy_data_df.mean(),
+                "std": anatomy_data_df.std()
+            })
+            anatomy_stats.to_csv(anatomy_stats_file, index=True)
+        scenario_df.append(scenario_data_df)
+    scenario_df = pd.concat(scenario_df, ignore_index=True)
+    print("debug here")
+
+
 if __name__ == "__main__":
     list_dcm = list(Path("/home/ubuntu/YourLocalHome/Data/prostate/prostate-glen-2023").glob("*/"))
     dir_out = Path("temp_data/tg43/cat-optim")
@@ -346,11 +422,15 @@ if __name__ == "__main__":
                 generation_mode = "cvt",
                 ),
     }
-    find_max_geometry_stats(
-        scenarios = scenarios,
-        list_dcm=list_dcm,
-        target_dose=target_dose,
-        dvh_metric_goals=dvh_metric_goals,
-        optimization_config_list=optimization_config_list,
-        dir_out=dir_out
-        )
+    # find_max_geometry_stats(
+    #     scenarios = scenarios,
+    #     list_dcm=list_dcm,
+    #     target_dose=target_dose,
+    #     dvh_metric_goals=dvh_metric_goals,
+    #     optimization_config_list=optimization_config_list,
+    #     dir_out=dir_out
+    #     )
+    analyze_geometry_stats(
+        dir_out=dir_out,
+        list_scenario_names=list(scenarios.keys()),
+    )
