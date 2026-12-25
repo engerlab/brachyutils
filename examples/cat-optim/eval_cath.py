@@ -144,9 +144,10 @@ def analyze_geometry_stats(
         - time_geometric_constraint: time to set geometric constraints
         - num_voxels(hotspots): number of dose points in the hotspots
 
-    we get the median and IQR range of the metrics across all scenarios.
+    We report summary statistics for the anatomy and each scenario-specific metric.
     The data that is the same for all scenarios will be reported once in a csv file named
-    `anatomy_stats.csv`. The scenario-specific statistics will be reported in `cluster_stats.csv`.
+    `anatomy_stats.csv`. Scenario-specific mean and standard deviation will be reported
+    in a separate `<metric>_stats.csv` file for each metric.
     There will also be figures for each metric, comparing the violin plots across different scenarios.
     all of the results are saved in `dir_out/setup-analysis`.
 
@@ -159,8 +160,8 @@ def analyze_geometry_stats(
     - None: The resutls of the analysis are written to:
     - `dir_out/setup-analysis/anatomy_stats.csv`: CSV file containing the anatomy 
     statistics that are the same for all scenarios.
-    - `dir_out/setup-analysis/cluster_stats.csv`: CSV file containing the 
-    scenario-specific statistics.
+    - `dir_out/setup-analysis/<metric>_stats.csv`: CSV file containing the mean and
+    standard deviation for each scenario.
     - `dir_out/setup-analysis/metric.svg`: The figure for each metric, 
     comparing the violin plots across different scenarios.
     """
@@ -168,7 +169,6 @@ def analyze_geometry_stats(
     dir_analysis = dir_out / "setup-analysis"
     dir_analysis.mkdir(parents=True, exist_ok=True)
     anatomy_stats_file = dir_analysis / "anatomy_stats.csv"
-    cluster_stats_file = dir_analysis / "cluster_stats.csv"
     color_coding = {
         "perpendicular": "gray",
         "angled": "green",
@@ -204,9 +204,7 @@ def analyze_geometry_stats(
         scenario_data_df["color"] = color_coding.get(scenario_name.split("-")[0], "gray")
         scenario_df.append(scenario_data_df)
     scenario_df = pd.concat(scenario_df, ignore_index=True)
-    print("debug here")
-    # generate 
-    metric_names_alises = {
+    metric_names_aliases = {
         "max_num_catheters": "Catheter Capacity",
         "max_num_dwells": "Dwell Capacity",
         "time_build_cluster": "Build Cluster Time [s]",
@@ -215,7 +213,20 @@ def analyze_geometry_stats(
         "time_geometric_constraint": "Geometric Constraint Time [s]",
         "num_voxels(hotspots)": "Number of Hotspot Voxels"
     }
-    generate_violin_plots(scenario_df, metric_names_alises, x_axis="scenario", dir_analysis=dir_analysis)
+
+    for metric in metric_names_aliases:
+        if metric in scenario_df:
+            metric_stats = (
+                scenario_df.dropna(subset=[metric])
+                .groupby("scenario")[metric]
+                .agg(["mean", "std"])
+                .reset_index()
+            )
+        else:
+            metric_stats = pd.DataFrame(columns=["scenario", "mean", "std"])
+        metric_stats.to_csv(dir_analysis / f"{metric}_stats.csv", index=False)
+
+    generate_violin_plots(scenario_df, metric_names_aliases, x_axis="scenario", dir_analysis=dir_analysis)
 
 def generate_violin_plots(
     scenario_df,
@@ -243,7 +254,6 @@ def generate_violin_plots(
         plt.xticks(rotation=15)
         plt.savefig(dir_analysis / f"{metric}_violin_plot.svg")
         plt.rcParams.update({'font.size': 18})
-        
         plt.close()
 
 if __name__ == "__main__":
