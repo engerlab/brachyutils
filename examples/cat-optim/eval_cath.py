@@ -194,6 +194,8 @@ def analyze_geometry_stats(
             median_values = anatomy_data_df.median()
             iqr_values = anatomy_data_df.quantile(0.75) - anatomy_data_df.quantile(0.25)
             anatomy_stats = pd.DataFrame({
+                "max": anatomy_data_df.max(),
+                "min": anatomy_data_df.min(),
                 "median": median_values,
                 "iqr": iqr_values,
                 "mean": anatomy_data_df.mean(),
@@ -213,17 +215,18 @@ def analyze_geometry_stats(
         "time_geometric_constraint": "Geometric Constraint Time [s]",
         "num_voxels(hotspots)": "Number of Hotspot Voxels"
     }
-
+    def iqr(series):
+        return series.quantile(0.75) - series.quantile(0.25)
     for metric in metric_names_aliases:
         if metric in scenario_df:
             metric_stats = (
                 scenario_df.dropna(subset=[metric])
                 .groupby("scenario")[metric]
-                .agg(["mean", "std"])
+                .agg(["mean", "std", "median", iqr, "max", "min"])
                 .reset_index()
             )
         else:
-            metric_stats = pd.DataFrame(columns=["scenario", "mean", "std"])
+            metric_stats = pd.DataFrame(columns=["scenario", "mean", "std", "median", "iqr", "max", "min"])
         metric_stats.to_csv(dir_analysis / f"{metric}_stats.csv", index=False)
 
     generate_violin_plots(scenario_df, metric_names_aliases, x_axis="scenario", dir_analysis=dir_analysis)
