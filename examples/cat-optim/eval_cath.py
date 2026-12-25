@@ -169,6 +169,12 @@ def analyze_geometry_stats(
     dir_analysis.mkdir(parents=True, exist_ok=True)
     anatomy_stats_file = dir_analysis / "anatomy_stats.csv"
     cluster_stats_file = dir_analysis / "cluster_stats.csv"
+    color_coding = {
+        "perpendicular": "gray",
+        "angled": "green",
+        "curvilinear": "yellow"
+    }
+
     for i, scenario_name in enumerate(list_scenario_names):
         scenario_data_df = pd.read_csv(dir_out / scenario_name / stats_file_name)
         aliases = {
@@ -194,27 +200,50 @@ def analyze_geometry_stats(
                 "std": anatomy_data_df.std()
             })
             anatomy_stats.to_csv(anatomy_stats_file, index=True)
+        # set the color for the scenario
+        scenario_data_df["color"] = color_coding.get(scenario_name.split("-")[0], "gray")
         scenario_df.append(scenario_data_df)
     scenario_df = pd.concat(scenario_df, ignore_index=True)
     print("debug here")
     # generate 
-    metric_names = [
-        "max_num_catheters",
-        "max_num_dwells", "time_build_cluster", "time_dose_generation", "time_optimization_setup",
-        "time_geometric_constraint",
-        "num_voxels(hotspots)"
-    ]
-    generate_violin_plots(scenario_df, metric_names, x_axis="scenario", dir_analysis=dir_analysis)
+    metric_names_alises = {
+        "max_num_catheters": "Catheter Capacity",
+        "max_num_dwells": "Dwell Capacity",
+        "time_build_cluster": "Build Cluster Time [s]",
+        "time_dose_generation": "Dose Generation Time [s]",
+        "time_optimization_setup": "Optimization Setup Time [s]",
+        "time_geometric_constraint": "Geometric Constraint Time [s]",
+        "num_voxels(hotspots)": "Number of Hotspot Voxels"
+    }
+    generate_violin_plots(scenario_df, metric_names_alises, x_axis="scenario", dir_analysis=dir_analysis)
 
-def generate_violin_plots(scenario_df, metric_names, dir_analysis, x_axis="scenario",):
-    
-    for metric in metric_names:
+def generate_violin_plots(
+    scenario_df,
+    metric_names_aliases,
+    dir_analysis,
+    x_axis="scenario",):
+    for metric, alias in metric_names_aliases.items():
+        plt.rcParams.update({'font.size': 15})
         plt.figure(figsize=(10, 6))
-        sns.violinplot(x=x_axis, y=metric, data=scenario_df)
-        plt.title(f"Violin plot for {metric}")
+        palette = {color: color for color in scenario_df["color"].dropna().unique()}
+        ax = sns.violinplot(
+            x=x_axis,
+            y=metric,
+            data=scenario_df,
+            hue="color",
+            palette=palette,
+            dodge=False,
+        )
+        legend = ax.get_legend()
+        if legend is not None:
+            legend.remove()
+        plt.ylabel(alias)
+        plt.title(f"{alias}")
         plt.tight_layout()
         plt.xticks(rotation=15)
         plt.savefig(dir_analysis / f"{metric}_violin_plot.svg")
+        plt.rcParams.update({'font.size': 18})
+        
         plt.close()
 
 if __name__ == "__main__":
