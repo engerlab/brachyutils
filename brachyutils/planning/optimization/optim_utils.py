@@ -38,6 +38,8 @@ def resample_crop_the_mask_or_contour_to_optimGrid(
     the structure mask. Default is sitk.sitkLinear.
     ### Outputs:
     - ROIMask := The resampled structure mask
+
+    TODO: consider making it faster by cropping first, then resampling only the cropped region.
     """
     # get the structure mask from the contour
     if isinstance(structure_mask, ROIContour):

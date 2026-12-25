@@ -444,7 +444,6 @@ def set_catheter_variables(
         desc="Creating optimization variables from new catheters"):
         if f"catheter_{catheter.name_id}" in name_cath_to_keep:
             continue
-        # TODO look into speeding this up
         dose_rates = plan.get_dose_rate_matrices_for_catheter(catheter.index)
 
         catheter_vars_to_add.append(
