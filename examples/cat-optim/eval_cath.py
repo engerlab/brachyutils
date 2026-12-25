@@ -1,5 +1,7 @@
 from pathlib import Path
 import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
 
 from tqdm import tqdm
 from brachyutils import load_dicom_to_plan
@@ -135,7 +137,7 @@ def analyze_geometry_stats(
 
     - data that varies across scenarios:
         - max_num_catheters: number of catheters used in each plan
-        - max_num_dwell: number of dwell positions for each plan
+        - max_num_dwells: number of dwell positions for each plan
         - time_build_cluster: time to build the cluster box
         - time_dose_genertion: time to generate dose
         - time_optimization_setup: time to setup optimization model
@@ -195,7 +197,25 @@ def analyze_geometry_stats(
         scenario_df.append(scenario_data_df)
     scenario_df = pd.concat(scenario_df, ignore_index=True)
     print("debug here")
+    # generate 
+    metric_names = [
+        "max_num_catheters",
+        "max_num_dwells", "time_build_cluster", "time_dose_generation", "time_optimization_setup",
+        "time_geometric_constraint",
+        "num_voxels(hotspots)"
+    ]
+    generate_violin_plots(scenario_df, metric_names, x_axis="scenario", dir_analysis=dir_analysis)
 
+def generate_violin_plots(scenario_df, metric_names, dir_analysis, x_axis="scenario",):
+    
+    for metric in metric_names:
+        plt.figure(figsize=(10, 6))
+        sns.violinplot(x=x_axis, y=metric, data=scenario_df)
+        plt.title(f"Violin plot for {metric}")
+        plt.tight_layout()
+        plt.xticks(rotation=15)
+        plt.savefig(dir_analysis / f"{metric}_violin_plot.svg")
+        plt.close()
 
 if __name__ == "__main__":
     list_dcm = list(Path("/home/ubuntu/YourLocalHome/Data/prostate/prostate-glen-2023").glob("*/"))
