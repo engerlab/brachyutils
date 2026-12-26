@@ -5,7 +5,7 @@ from brachyutils.planning.plan_utils import load_dicom_to_plan
 from pathlib import Path
 from brachyutils.geometry.catheter_utils.config_cathgen import Config_Catheter_Rotation, Config_ClusterBox
 from brachyutils.planning.optimization.optim_cath.cluster_box_optim import (
-    ClusterBoxOptim, run_experiment_sequential, disturbe_catheter_table,
+    ClusterBoxOptim, run_sequential_catheter_optimization, disturbe_catheter_table,
     _activate_this_cluster, _count_physical_catheters_used)
 from time import time
 import random
@@ -267,7 +267,7 @@ def test_modify_constraint():
         constraint_dict=cbox_optim.geometric_constraint_dict["num_catheters"]
         )
 
-def test_run_experiment_sequential():
+def test_run_sequential_catheter_optimization():
     outdir=Path("data_test/test_export_plan/prostate/clusterbox_optim")
     max_num_physical_catheters = 18
     step_num_physical_catheters = 1
@@ -335,11 +335,12 @@ def test_run_experiment_sequential():
         generation_mode="cvt",
         )
 
-    run_experiment_sequential(
+    run_sequential_catheter_optimization(
         cbox_optim=cbox_optim,
-        max_num_physical_catheters = max_num_physical_catheters,
-        step_num_physical_catheters = step_num_physical_catheters,
-        initial_num_physical_catheters = initial_num_physical_catheters,
+        range_num_physical_catheters = range(
+            initial_num_physical_catheters,
+            max_num_physical_catheters,
+            step_num_physical_catheters),
         config_moo=config_moo,
         prob_catheter_deviation = prob_catheter_deviation,
         prepandicular_catheters=prepandicular_catheters,
@@ -465,6 +466,6 @@ if __name__ == "__main__":
     # test_constraint_collision()
     # test_constraint_continuity()
     # test_modify_constraint()
-    # test_run_experiment_sequential()
+    # test_run_sequential_catheter_optimization()
     # test_disturbe_catheter_table()
     # test_get_physical_catheter_tabel()

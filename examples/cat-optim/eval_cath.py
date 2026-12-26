@@ -8,7 +8,7 @@ from brachyutils import load_dicom_to_plan
 from brachyutils import ClusterBoxOptim
 from brachyutils import Config_ClusterBox, Config_Catheter_Rotation, Optimization_Config
 from brachyutils.planning.optimization.optim_cath.dosimetric_gurobi import get_optimization_result_stats
-from brachyutils.planning.optimization.optim_cath.cluster_box_optim import run_experiment_sequential
+from brachyutils.planning.optimization.optim_cath.cluster_box_optim import run_sequential_catheter_optimization
 
 def find_max_geometry_stats(
     scenarios: dict,
@@ -276,8 +276,30 @@ def find_clinical_plan_with_minimum_catheters(
     start with high number of catheters, then reduce the numbers.
     this should be done with dynamic constraints!
     """
-    run_experiment_sequential()
-    pass
+    for scenario_name, config_cluster_box in scenarios.items():
+        scenario_stats_list = []
+        for dcm_dir in tqdm(
+            list_dcm,
+            desc=f"Processing {len(list_dcm)} patients for {scenario_name}",
+            unit="patient",
+        ):
+            # XXX for debugging {
+            # if "p10_body" not in dcm_dir.name:
+            #     continue
+            # }
+            clusterbox_optim = _load_dicom_to_cluster_box_optim(
+                dir_dcm=dcm_dir,
+                target_dose=target_dose,
+                dvh_metric_goals=dvh_metric_goals,
+                optimization_config_list=optimization_config_list,
+                config_cluster_box=config_cluster_box,
+            )
+            min_num_catheters = clusterbox_optim.plan.get_minimum_avg_num_catheters(
+                dwell_reach_mm = 5.0
+            )
+            run_sequential_catheter_optimization(
+                clusterbox_optim=clusterbox_optim
+            )
 
 if __name__ == "__main__":
     list_dcm = list(Path("/home/ubuntu/YourLocalHome/Data/prostate/prostate-glen-2023").glob("*/"))
@@ -510,7 +532,7 @@ if __name__ == "__main__":
     #     target_dose=target_dose,
     #     dvh_metric_goals=dvh_metric_goals,
     #     optimization_config_list=optimization_config_list,
-    #     dir_out=dir_out
+    #     dir_out=dir_out/"geometrical-capacity"
     #     )
     # analyze_geometry_stats(
     #     dir_out=dir_out,
@@ -522,5 +544,5 @@ if __name__ == "__main__":
         target_dose=target_dose,
         dvh_metric_goals=dvh_metric_goals,
         optimization_config_list=optimization_config_list,
-        dir_out=dir_out
+        dir_out=dir_out/"minimum-catheter-plan"
     )

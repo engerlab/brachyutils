@@ -570,11 +570,9 @@ problem is not solvable. if you figure it out, big ups!")
                 saved_dwelltimes):
                 dwell.time = time
 
-def run_experiment_sequential(
+def run_sequential_catheter_optimization(
     cbox_optim: ClusterBoxOptim,
-    max_num_physical_catheters: int,
-    step_num_physical_catheters: int,
-    initial_num_physical_catheters: int,
+    range_num_physical_catheters: range,
     config_moo: Config_MOO,
     prob_catheter_deviation: Annotated[float, "0.0 to 1.0"] = 0,
     prepandicular_catheters: bool = False,
@@ -596,11 +594,10 @@ def run_experiment_sequential(
 
     ### Inputs:
     - `cbox_optim` := A cluster box optimization objec that is already initialized.
-    - `max_num_physical_catheters`:= The maximum number of physical catheters to be inseretd.
-    - `step_num_physical_catheters`:= At each iteration, we add a few more catheters to see
-    their impact on acceptance rate.
-    - `initial_num_physical_catheters`:= The initial optimization with have a bulk number
-    of cathetes.
+    - `range_num_physical_catheters`:= A range object specifying the initial, step, and maximum number of physical catheters.
+        - `initial_num_physical_catheters`:= The initial optimization with have a bulk number of cathetes.
+        - `step_num_physical_catheters`:= At each iteration, we add a few more catheters to see their impact on acceptance rate.
+        - `max_num_physical_catheters`:= The maximum number of physical catheters to be inseretd.
     - `prob_catheter_deviation`:= After each optimization step, we can disturb
     the unconstrained catheters with a certain probability to assess the robustness
     of the pipeline to catheter deviation.
@@ -630,6 +627,10 @@ def run_experiment_sequential(
     """
     dir_output = Path(dir_output)
     dir_output.mkdir(parents=True, exist_ok=True)
+
+    initial_num_physical_catheters = range_num_physical_catheters.start
+    step_num_physical_catheters = range_num_physical_catheters.step
+    max_num_physical_catheters = range_num_physical_catheters.stop
 
     _write_experiment_info(
         dir_output=dir_output,
