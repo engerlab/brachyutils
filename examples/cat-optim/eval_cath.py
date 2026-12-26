@@ -8,7 +8,9 @@ from brachyutils import load_dicom_to_plan
 from brachyutils import ClusterBoxOptim
 from brachyutils import Config_ClusterBox, Config_Catheter_Rotation, Optimization_Config
 from brachyutils.planning.optimization.optim_cath.dosimetric_gurobi import get_optimization_result_stats
-def run_geometric_cluster_experiment(
+from brachyutils.planning.optimization.optim_cath.cluster_box_optim import run_experiment_sequential
+
+def find_max_geometry_stats(
     scenarios: dict,
     list_dcm: list[Path],
     target_dose: float,
@@ -259,6 +261,24 @@ def generate_violin_plots(
         plt.rcParams.update({'font.size': 18})
         plt.close()
 
+def find_clinical_plan_with_minimum_catheters(
+    scenarios,
+    list_dcm,
+    target_dose,
+    dvh_metric_goals,
+    optimization_config_list,
+    dir_out
+):
+    r"""
+    ### Purpose:
+    - To find the minimum number of catheters that allows for clinically acceptable DVH metrics.
+    this is bulk catheter recommendation and random sampling of the penalty weights.
+    start with high number of catheters, then reduce the numbers.
+    this should be done with dynamic constraints!
+    """
+    run_experiment_sequential()
+    pass
+
 if __name__ == "__main__":
     list_dcm = list(Path("/home/ubuntu/YourLocalHome/Data/prostate/prostate-glen-2023").glob("*/"))
     dir_out = Path("temp_data/tg43/cat-optim")
@@ -484,7 +504,7 @@ if __name__ == "__main__":
                 generation_mode = "cvt",
                 ),
     }
-    # run_geometric_cluster_experiment(
+    # find_max_geometry_stats(
     #     scenarios = scenarios,
     #     list_dcm=list_dcm,
     #     target_dose=target_dose,
@@ -492,7 +512,15 @@ if __name__ == "__main__":
     #     optimization_config_list=optimization_config_list,
     #     dir_out=dir_out
     #     )
-    analyze_geometry_stats(
-        dir_out=dir_out,
-        list_scenario_names=list(scenarios.keys()),
+    # analyze_geometry_stats(
+    #     dir_out=dir_out,
+    #     list_scenario_names=list(scenarios.keys()),
+    # )
+    find_clinical_plan_with_minimum_catheters(
+        scenarios=scenarios,
+        list_dcm=list_dcm,
+        target_dose=target_dose,
+        dvh_metric_goals=dvh_metric_goals,
+        optimization_config_list=optimization_config_list,
+        dir_out=dir_out
     )

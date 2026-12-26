@@ -467,7 +467,7 @@ def test_get_minimum_avg_num_catheters():
         from_delivered_dwellpositions=True,
     )
 
-    print(plan.get_minimum_avg_num_catheters(goal_treatment_time))
+    print(plan.get_minimum_avg_num_catheters(5))
 
 if __name__ == "__main__":
     # testupdate_plan_from_catheter_table()

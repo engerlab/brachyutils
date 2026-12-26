@@ -1455,20 +1455,19 @@ config do not match for structure {struc.name}"
 
     def get_minimum_avg_num_catheters(
         self,
-        goal_treatment_time_s: float):
+        dwell_reach_mm: float):
         r"""
         ### Purpose:
-        - To calculate the minimum average number of catheters required for the plan to delivery prescription
-        dose in the specified treatment time in the target volumes.
-        
+        - To calculate the minimum average number of catheters required for the plan to fill
+        out the target volume with dwell positions.
+
         This number is just a simple estimate as follows:
-        - goal_dose_rate = self.prescription_dose / goal_treatment_time_s
-        - dwell_position_reach: the distance from the dwell position center
+        - dwell_reach_mm: the distance from the dwell position center
         where the dose rate falls to goal_dose_rate.
         - avg_num_dwells: based on the dwell_position_reach and the target volume, an estimate of the average 
         number of dwell positions required to cover the target volume adequately.
 
-        avg_num_dwells = target_volume / (4/3 * np.pi * dwell_position_reach**3)
+        avg_num_dwells = target_volume / (4/3 * np.pi * dwell_reach_mm**3)
         avg_num_dwells_per_catheters = ptv_length / 5.0  # assuming 5 mm spacing between dwell positions
         - avg_num_dwells_per_catheters: get the length of the ptv, divide it by 5 mm (or the typical spacing between dwell positions)
         to estimate the number of dwell positions per catheter.
@@ -1477,8 +1476,6 @@ config do not match for structure {struc.name}"
 
         we use BrachyUtilsTG43 to get the dose rate map and calculate the dwell_position_reach accordingly.
         """
-        goal_dose_rate = self.prescription_dose / goal_treatment_time_s
-        dwell_position_reach = self.get_dwell_reach_mm(goal_dose_rate)
         target_volumes = np.array(
             [structure.volume for structure in self.structure_list
             if structure.is_target]).sum()
@@ -1487,8 +1484,8 @@ config do not match for structure {struc.name}"
             [structure.length(avg_catheter_angle)
             for structure in self.structure_list if structure.is_target])
 
-        avg_num_dwells = target_volumes / (4/3 * np.pi * dwell_position_reach**3)
-        avg_num_dwells_per_catheters = max_target_length / 5.0  # assuming 5 mm spacing between dwell positions
+        avg_num_dwells = target_volumes / (4/3 * np.pi * dwell_reach_mm**3)
+        avg_num_dwells_per_catheters = max_target_length / dwell_reach_mm # assuming 5 mm spacing between dwell positions
         min_avg_num_catheters = avg_num_dwells / avg_num_dwells_per_catheters
         return min_avg_num_catheters
 
@@ -1499,7 +1496,7 @@ config do not match for structure {struc.name}"
         ### Purpose:
         - To get the reach of the dwell position based on the goal dose rate.
         That is the distance from the dwell position center where the dose rate falls to the goal dose rate.
-
+        well this was an absolute waste of time!
         ### Inputs:
         - self := the CatheterTable object.
         - goal_dose_rate: float := the goal dose rate to calculate the reach.
