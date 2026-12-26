@@ -9,6 +9,7 @@ BrachyPlanType = TypeVar('BrachyPlanType', bound='BrachyPlan')
 DwellTimeOptimizerType = TypeVar('DwellTimeOptimizerType', bound='DwellTimeOptimizer')
 BrachyStructureType = TypeVar('BrachyStructureType', bound='BrachyStructure')
 BrachyDoseType = TypeVar('BrachyDoseType', bound='BrachyDose')
+BrachyPhantomType = TypeVar('BrachyPhantomType', bound='BrachyPhantom')
 
 # Protocol classes (structural typing interfaces)
 class DwellPosition(Protocol):
@@ -59,6 +60,26 @@ class BrachyDose(Protocol):
     
     def load_file_to_brachydose(self, pth_dose_file: Path, load_uncertainty: Optional[bool] = True) -> None: ...
     def create_interpolation_function(self) -> None: ...
+
+class BrachyPhantom(Protocol):
+    """Protocol for BrachyPhantom class"""
+    pth_image: Optional[Path]
+    image_obj: Any
+    image_modality: Optional[str]
+    structure_set: Any
+    cached_structure_masks: Optional[Dict[str, Any]]
+    structure_names: List[str]
+    unit_length: str
+    xyz_format: bool
+    anatomical_coordinate_system: str
+    egsphant_obj: Any
+
+    def get_structure_mask(
+        self, query_structure_list: List[str], mask_type: Any = ...,
+        strict_name_match: bool = True
+    ) -> Dict[str, Any]: ...
+    def get_image_array(self) -> np.ndarray: ...
+    def set_image_array(self, image_array: np.ndarray) -> None: ...
 
 class Model(Protocol):
     """Protocol for optimization Model class"""
@@ -115,7 +136,7 @@ class Optimization_Config(Protocol):
 
 class BrachyPlan(Protocol):
     """Protocol for BrachyPlan class"""
-    phantom: Any  # BrachyPhantom
+    phantom: Optional[BrachyPhantom]
     dvh_metric_goals: Optional[dict]
     dvh_metrics_observed: Optional[dict]
     structure_list: List[BrachyStructure]
@@ -162,17 +183,19 @@ class DwellTimeOptimizer(Protocol):
         model: Any
     ) -> Callable: ...
 
+
+
 class ExportConfig_Dose(Protocol):
     """Protocol for ExportConfig_Dose class"""
     def export_dose(self, dose: BrachyDose, pth_export: Path) -> None: ...
 # Export all types to make them accessible when importing from this module
 __all__ = [
-    'BrachyPlan', 'DwellTimeOptimizer', 'BrachyStructure', 'BrachyDose',
+    'BrachyPlan', 'BrachyPhantom', 'DwellTimeOptimizer', 'BrachyStructure', 'BrachyDose',
     'Catheter', 'CatheterTable', 'DwellPosition', 
     'DwellTimeVariable', 'Constraint', 'Model',
     'BrachySource', 'Optimization_Config',
     # Type variables
     'BrachyPlanType', 'DwellTimeOptimizerType', 
-    'BrachyStructureType', 'BrachyDoseType'
+    'BrachyStructureType', 'BrachyDoseType', 'BrachyPhantomType'
 ]
 

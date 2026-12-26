@@ -446,6 +446,29 @@ def test_load_phantom():
     plan_obj = BrachyPlan(phantom=dir_dicom, dvh_metric_goals=dvh_metric_goals)
     plan_obj.info()
 
+def test_get_minimum_avg_num_catheters():
+    dir_dcm = Path("data_test/prostate-glen-p1-dcm/")
+    target_dose = 15.0
+    goal_treatment_time = 600.0  # Example value in seconds
+    dvh_metric_goals = {
+        "D95%(ctv)": 15.,
+        "D1cc(rectum)": 11.25,
+        "D0.1cc(urethra)": 18.75,
+        "CI(ctv)": 100
+    }
+
+    plan = load_dicom_to_plan(
+        dir_dicom=dir_dcm,
+        load_dicom_catheter_table=True,
+        load_dicom_prescription_dose=False,
+        prescription_dose=target_dose,
+        dvh_metric_goals=dvh_metric_goals,
+        strict_name_match=False,
+        from_delivered_dwellpositions=True,
+    )
+
+    print(plan.get_minimum_avg_num_catheters(goal_treatment_time))
+
 if __name__ == "__main__":
     # testupdate_plan_from_catheter_table()
     # test_update_catheter_table_from_plan()
@@ -461,4 +484,5 @@ if __name__ == "__main__":
     # test__export_applicator_geometry()
     # test_brachy_structure()
     # test_load_phantom()
-    test_change_dwell_times_and_recalculate_combined_dose()
+    # test_change_dwell_times_and_recalculate_combined_dose()
+    test_get_minimum_avg_num_catheters()

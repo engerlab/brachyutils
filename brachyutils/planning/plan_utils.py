@@ -1453,6 +1453,86 @@ config do not match for structure {struc.name}"
         )
         self.optimization_config_dict[optimization_config.structure_name] = new_ring_optim_config
 
+    def get_minimum_avg_num_catheters(
+        self,
+        goal_treatment_time_s: float):
+        r"""
+        ### Purpose:
+        - To calculate the minimum average number of catheters required for the plan to delivery prescription
+        dose in the specified treatment time in the target volumes.
+        
+        This number is just a simple estimate as follows:
+        - goal_dose_rate = self.prescription_dose / goal_treatment_time_s
+        - dwell_position_reach: the distance from the dwell position center
+        where the dose rate falls to goal_dose_rate.
+        - avg_num_dwells: based on the dwell_position_reach and the target volume, an estimate of the average 
+        number of dwell positions required to cover the target volume adequately.
+
+        avg_num_dwells = target_volume / (4/3 * np.pi * dwell_position_reach**3)
+        avg_num_dwells_per_catheters = ptv_length / 5.0  # assuming 5 mm spacing between dwell positions
+        - avg_num_dwells_per_catheters: get the length of the ptv, divide it by 5 mm (or the typical spacing between dwell positions)
+        to estimate the number of dwell positions per catheter.
+        - min_avg_num_catheters: divide avg_num_dwells by avg_num_dwells_per_catheters to 
+        get the minimum average number of catheters required.
+
+        we use BrachyUtilsTG43 to get the dose rate map and calculate the dwell_position_reach accordingly.
+        """
+        goal_dose_rate = self.prescription_dose / goal_treatment_time_s
+        dwell_position_reach = self.get_dwell_reach_mm(goal_dose_rate)
+        target_volumes = np.array(
+            [structure.volume for structure in self.structure_list
+            if structure.is_target]).sum()
+        avg_catheter_angle, _ = self.catheter_table.get_mean_catheter_angle()
+        max_target_length = max(
+            [structure.length(avg_catheter_angle)
+            for structure in self.structure_list if structure.is_target])
+
+        avg_num_dwells = target_volumes / (4/3 * np.pi * dwell_position_reach**3)
+        avg_num_dwells_per_catheters = max_target_length / 5.0  # assuming 5 mm spacing between dwell positions
+        min_avg_num_catheters = avg_num_dwells / avg_num_dwells_per_catheters
+        return min_avg_num_catheters
+
+    def get_dwell_reach_mm(
+        self,
+        goal_dose_rate: float) -> float:
+        r"""
+        ### Purpose:
+        - To get the reach of the dwell position based on the goal dose rate.
+        That is the distance from the dwell position center where the dose rate falls to the goal dose rate.
+
+        ### Inputs:
+        - self := the CatheterTable object.
+        - goal_dose_rate: float := the goal dose rate to calculate the reach.
+
+        ### Outputs:
+        - float := the reach of the dwell position.
+        """
+        dwell_position = self.catheter_table.all_dwells[0]
+        if not hasattr(dwell_position, "dose_rate") or dwell_position.dose_rate is None:
+            dose_rate = _calculate_dose_rate(dwell_position, self)
+        else:
+            dose_rate = dwell_position.dose_rate
+        reach_indicies = np.where(dose_rate.dose_image.imageArray > goal_dose_rate)
+        reach_index = [reach_indicies[0].max(), reach_indicies[1].max(), reach_indicies[2].max()]
+        reach_position = dose_rate.dose_image.getPositionFromVoxelIndex(reach_index)
+        reach_distance = np.linalg.norm(np.array(reach_position) - np.array(dwell_position.position))
+        return reach_distance
+
+def _calculate_dose_rate(dwell_position, plan):
+    from brachyutils.dose.tg43_dose_calculator import BrachyUtilsTG43, calculate_dwell_dose_tg43
+    calculator = BrachyUtilsTG43(
+        dir_tg43_parameters=plan.simulation_setup.brachy_source.source_geometry
+    )
+    calculator.load_from_brachyplan(plan)
+    calculator.load_and_initialize_tg43()
+    calculator.validate_inputs()    
+
+    calculate_dwell_dose_tg43(
+        dwell_position,
+        calculator.tg43_dose_rate_kernel,
+        plan.phantom,)
+    return dwell_position.dose_rate
+
 def _gen_hotspot_mask(
     dwellpair: dict,
     gridSize: Tuple[int, int, int],

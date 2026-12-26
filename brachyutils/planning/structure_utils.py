@@ -316,9 +316,36 @@ class BrachyStructure:
         r"""
         ### Purpose:
         - To calculate the volume of the structure in cubic centimeters.
+
         ### Outputs:
         - volume:float := the volume of the structure in cubic centimeters.
         """
         if self.mask is None:
             raise ValueError("mask is not loaded")
         return self.mask.getVolume()
+
+    def length(self, projection_angle: float) -> float:
+        r"""
+        ### Purpose:
+        - To calculate the length of the structure along the specified projection angle.
+
+        ### Inputs:
+        - projection_angle: float := the angle along which to project the structure length.
+
+        ### Outputs:
+        - length: float := the length of the structure along the specified projection angle.
+        """
+        if self.mask is None:
+            raise ValueError("mask is not loaded")
+        from brachyutils.geometry.catheter_utils.catheter_cluster_box_utils import obb_planes
+        from brachyutils.geometry.phantom_utils import mask_to_trimesh
+        planes = obb_planes(
+            meshes = [mask_to_trimesh(self.mask)],
+            margin_mm=0.0,
+            box_rotation_deg=projection_angle,
+            num_planes=2
+        )
+        planes = list(planes.values())
+        return np.linalg.norm(
+            planes[1].origin - planes[0].origin
+        )
