@@ -580,6 +580,12 @@ def run_sequential_catheter_optimization(
 ):
     r"""
     ### Purpose:
+    - To run optimization for over the range of catheters specified by `range_num_physical_catheters`.
+    cluster box optim is full of candidate catheters, MIP is used to select a subset of optimized catheters
+    from the available candidates. The optimized catheters can be inserted or not. The optimized catheters
+    can also be disturbed according to `prob_catheter_deviation`. Once an optimized catheter is inserted,
+    it remains fixed for the subsequent optimization steps.
+
     - To run experiments showing the effectiveness and robustness of the sequential
     catheter recommendation approach. The steps are as follows:
     1. Start with `initial_num_physical_catheters`.
