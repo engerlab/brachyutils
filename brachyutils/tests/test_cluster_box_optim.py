@@ -5,7 +5,7 @@ from brachyutils.planning.plan_utils import load_dicom_to_plan
 from pathlib import Path
 from brachyutils.geometry.catheter_utils.config_cathgen import Config_Catheter_Rotation, Config_ClusterBox
 from brachyutils.planning.optimization.optim_cath.cluster_box_optim import (
-    ClusterBoxOptim, run_sequential_catheter_optimization, disturbe_catheter_table,
+    ClusterBoxOptim, run_sequential_catheter_optimization, disturb_catheter_table,
     _activate_this_cluster, _count_physical_catheters_used)
 from time import time
 import random
@@ -275,7 +275,7 @@ def test_run_sequential_catheter_optimization():
     num_decision_planes = 3
     insertion_point_spacing_mm = 5
     prob_catheter_deviation = 0
-    prepandicular_catheters = False
+    perpendicular_catheters = False
     prescription_dose = 15
     config_catheter_rotation = Config_Catheter_Rotation(
         x_angle_max=8,
@@ -343,10 +343,10 @@ def test_run_sequential_catheter_optimization():
             step_num_physical_catheters),
         config_moo=config_moo,
         prob_catheter_deviation = prob_catheter_deviation,
-        prepandicular_catheters=prepandicular_catheters,
+        perpendicular_catheters=perpendicular_catheters,
         dir_output=outdir)
 
-def test_disturbe_catheter_table():
+def test_disturb_catheter_table():
     outdir = Path("data_test/test_export_plan/prostate/disturb_catheters")
     initial_num_physical_catheters = 2
     prob_catheter_deviation = 0.6
@@ -387,7 +387,7 @@ def test_disturbe_catheter_table():
     catheter_table.write_to_json(
         pth_json=outdir/"before.json"
     )
-    diturbed_table = disturbe_catheter_table(
+    diturbed_table = disturb_catheter_table(
         catheter_table=catheter_table,
         prob_catheter_deviation=prob_catheter_deviation,
         cluster_box=cluster_box

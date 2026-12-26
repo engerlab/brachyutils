@@ -575,7 +575,7 @@ def run_sequential_catheter_optimization(
     range_num_physical_catheters: range,
     config_moo: Config_MOO,
     prob_catheter_deviation: Annotated[float, "0.0 to 1.0"] = 0,
-    prepandicular_catheters: bool = False,
+    perpendicular_catheters: bool = False,
     dir_output: str | Path = None,
 ):
     r"""
@@ -607,9 +607,9 @@ def run_sequential_catheter_optimization(
     - `prob_catheter_deviation`:= After each optimization step, we can disturb
     the unconstrained catheters with a certain probability to assess the robustness
     of the pipeline to catheter deviation.
-    - `prepandicular_catheters` := If true, an additional constraint is added per segment
+    - `perpendicular_catheters` := If true, an additional constraint is added per segment
     cluster that tells the model to pick only the straight catheters or not. Note that
-    during robustness analysis, the disturbance may deviate from prepandicular path.
+    during robustness analysis, the disturbance may deviate from perpendicular path.
     - `dir_output`:= directory where the outputs will be written to
 
     ### Outputs:
@@ -647,42 +647,40 @@ def run_sequential_catheter_optimization(
         config_moo=config_moo,
     )
 
-    _collect_dvh_metric_names(cbox_optim)
-
     out_list = []
-    c_equal_1_constraints = defaultdict(Constraint_Config)
+    inserted_constraints = defaultdict(Constraint_Config)
 
-    for num_phys_catheters in range(
+    for num_physical_catheters in range(
         initial_num_physical_catheters,
         max_num_physical_catheters + step_num_physical_catheters,
         step_num_physical_catheters):
 
         # # First set the new number of physical catheters
         cbox_optim.update_num_physical_catheters(
-            num_physical_catheters=num_phys_catheters)
+            num_physical_catheters=num_physical_catheters)
 
         # # add straight catheter constraint if needed
         num_bad_segments_depth_0 = 0
-        prepandicular_constraints = None
-        if prepandicular_catheters:
-            prepandicular_constraints, num_bad_segments_depth_0 = get_angle_constraints(
+        perpendicular_constraints = None
+        if perpendicular_catheters:
+            perpendicular_constraints, num_bad_segments_depth_0 = get_angle_constraints(
                 cluster_box=cbox_optim.cluster_box,
                 x_angle=0,
                 y_angle=0,
             )
             # If a catheter has been previously bound to 1 (already inserted)
             # remove its angle constraint
-            prepandicular_constraints = _apply_perpendicular_constraints(
+            perpendicular_constraints = _apply_perpendicular_constraints(
                 cbox_optim=cbox_optim,
-                prepandicular_constraints=prepandicular_constraints,
-                c_equal_1_constraints=c_equal_1_constraints,
+                perpendicular_constraints=perpendicular_constraints,
+                inserted_constraints=inserted_constraints,
             )
 
         # # Sanity check that the number of requested catheters is less
         # # than the number of available catheters
         has_capacity = _check_catheter_capacity(
             cbox_optim=cbox_optim,
-            num_phys_catheters=num_phys_catheters,
+            num_physical_catheters=num_physical_catheters,
             num_bad_segments_depth_0=num_bad_segments_depth_0,
         )
         if not has_capacity:
@@ -691,37 +689,37 @@ def run_sequential_catheter_optimization(
         # # Get the optimal catheters (c*)
         optimized_plan, time_optim_catheters = _optimize_catheter_selection(
             cbox_optim=cbox_optim,
-            c_equal_1_constraints=c_equal_1_constraints,
-            prepandicular_catheters=prepandicular_catheters,
-            prepandicular_constraints=prepandicular_constraints,
+            inserted_constraints=inserted_constraints,
+            perpendicular_catheters=perpendicular_catheters,
+            perpendicular_constraints=perpendicular_constraints,
         )
 
-        # # Now disturbe the catheters
+        # # Now disturb the catheters
         disturbed_catheter_table = _disturb_optimized_catheters(
             cbox_optim=cbox_optim,
             optimized_plan=optimized_plan,
             prob_catheter_deviation=prob_catheter_deviation,
-            c_equal_1_constraints=c_equal_1_constraints,
+            inserted_constraints=inserted_constraints,
         )
 
         # # get ready for MOO by binding the model to c*
         # # c* has two parts those that =1 and =0.
-        c_equal_1_constraints, c_equal_0_constraints = _bind_disturbed_catheters(
+        inserted_constraints, c_equal_0_constraints = _bind_optimized_catheters(
             disturbed_catheter_table=disturbed_catheter_table,
-            c_equal_1_constraints=c_equal_1_constraints,
+            inserted_constraints=inserted_constraints,
         )
 
         # # Make sure there are no colliding pairs in the disturbed
         # # catheter table! resolve by setting one to zero randomly.
         _resolve_collision_conflicts(
             cbox_optim=cbox_optim,
-            c_equal_1_constraints=c_equal_1_constraints,
+            inserted_constraints=inserted_constraints,
             c_equal_0_constraints=c_equal_0_constraints,
         )
 
-        _update_num_catheters_binding(
+        _apply_catheter_binding_constraints(
             cbox_optim=cbox_optim,
-            c_equal_1_constraints=c_equal_1_constraints,
+            inserted_constraints=inserted_constraints,
             c_equal_0_constraints=c_equal_0_constraints,
         )
 
@@ -737,7 +735,7 @@ def run_sequential_catheter_optimization(
         cbox_optim.optimization_object.remove_constraints(
             constraint_config_dict=c_equal_0_constraints)
 
-        physical_catheters_used = _count_physical_catheters_used(
+        inserted_catheter_count = _count_physical_catheters_used(
             catheter_table=disturbed_catheter_table,
             cluster_box=cbox_optim.cluster_box,
         )
@@ -745,7 +743,7 @@ def run_sequential_catheter_optimization(
         _record_iteration_results(
             dir_output=dir_output,
             out_list=out_list,
-            physical_catheters_used=physical_catheters_used,
+            inserted_catheter_count=inserted_catheter_count,
             acceptance_rate=acceptance_rate,
             time_optim_catheters=time_optim_catheters,
             time_weight_tuning=time_weight_tuning,
@@ -753,15 +751,15 @@ def run_sequential_catheter_optimization(
             cbox_optim=cbox_optim,
         )
 
-def disturbe_catheter_table(
+def disturb_catheter_table(
     catheter_table: CatheterTable,
     prob_catheter_deviation: float,
     cluster_box: ClusterBox,
-    donot_disturbe_catheters:List[str],
+    inserted_catheter_names:List[str],
     ):
     r"""
     ### Purpose:
-    - To disturbe the trajectory of a physical catheter.
+    - To disturb the trajectory of a physical catheter.
     The probability of a physical catheter not deviating (1 - `prob_catheter_deviation`)
     is equal to the probability of a segment not deviating to the power of number of
     segments.
@@ -777,7 +775,7 @@ def disturbe_catheter_table(
     smaller than `prob_catheter_deviation` reflects this depth dependent impact.
     
     This method recursively travels down the cluster children to activate, deactivate
-    or disturbe them using catheter.digitization_points[1]
+    or disturb them using catheter.digitization_points[1]
     """
     if prob_catheter_deviation == 0:
         return catheter_table
@@ -788,21 +786,21 @@ def disturbe_catheter_table(
     for cluster in cluster_box.cluster_dict.values():
         if cluster.depth > 0:
             continue
-        _disturbe_this_cluster(
+        _disturb_this_cluster(
             prob_segment_disturbance=p,
             insert_position=cluster.insert_position,
             catheter_table=catheter_table,
             cluster_box=cluster_box,
-            donot_disturbe_catheters=donot_disturbe_catheters,
+            inserted_catheter_names=inserted_catheter_names,
         )
     return catheter_table
 
-def _disturbe_this_cluster(
+def _disturb_this_cluster(
     prob_segment_disturbance:float,
     insert_position: np.typing.ArrayLike,
     catheter_table: CatheterTable,
     cluster_box:ClusterBox,
-    donot_disturbe_catheters:List[str],
+    inserted_catheter_names:List[str],
     ):
     r"""
     ### Purpose:
@@ -819,7 +817,7 @@ def _disturbe_this_cluster(
     catheter_2_turn_off = None
     for catheter in catheter_table.get_catheters_by_ids(
         cluster.catheter_name_ids):
-        if catheter.name_id in donot_disturbe_catheters:
+        if catheter.name_id in inserted_catheter_names:
             continue
         if catheter.channel_total_time == 0:
             continue
@@ -834,12 +832,12 @@ def _disturbe_this_cluster(
                     cluster_box)
             else:
                 # run the same process on the child cluster (recussion alert)
-                _disturbe_this_cluster(
+                _disturb_this_cluster(
                     prob_segment_disturbance,
                     catheter.digitization_points[1],
                     catheter_table,
                     cluster_box,
-                    donot_disturbe_catheters,
+                    inserted_catheter_names,
                 )
     if catheter_2_turn_off is None:
         return
@@ -962,16 +960,7 @@ def _write_experiment_info(
         json.dump(experiment_info, out_file, indent=4)
     return experiment_info
 
-def _collect_dvh_metric_names(cbox_optim) -> list:
-    """Flatten all DVH metric names across structures in the plan."""
-    all_dvh_metric_names = []
-    for structure in cbox_optim.plan.dvh_metric_goals:
-        all_dvh_metric_names = all_dvh_metric_names + (
-            cbox_optim.plan.dvh_metric_goals.get(structure).get("dvh_metric_names")
-        )
-    return all_dvh_metric_names
-
-def _get_bound_catheter_names(constraints: dict) -> list:
+def _get_inserted_catheter_names(constraints: dict) -> list:
     """Collect all catheter name_ids bound by a dict of Constraint_Config."""
     bound_names = []
     for constraint in constraints.values():
@@ -980,24 +969,24 @@ def _get_bound_catheter_names(constraints: dict) -> list:
 
 def _apply_perpendicular_constraints(
     cbox_optim,
-    prepandicular_constraints: dict,
-    c_equal_1_constraints: dict,
+    perpendicular_constraints: dict,
+    inserted_constraints: dict,
 ) -> dict:
     """
     Set the perpendicular (straight-catheter) angle constraints on the
     optimization object, skipping any catheter that is already bound to 1
     (i.e. already physically inserted). Returns the filtered constraint dict.
     """
-    for angle_constr_name in prepandicular_constraints:
-        c_equal_1 = c_equal_1_constraints.get(angle_constr_name)
-        if c_equal_1 is not None:
-            prepandicular_constraints.pop(angle_constr_name)
-    cbox_optim.optimization_object.set_constraints(prepandicular_constraints)
-    return prepandicular_constraints
+    for angle_constr_name in perpendicular_constraints:
+        inserted_constraint = inserted_constraints.get(angle_constr_name)
+        if inserted_constraint is not None:
+            perpendicular_constraints.pop(angle_constr_name)
+    cbox_optim.optimization_object.set_constraints(perpendicular_constraints)
+    return perpendicular_constraints
 
 def _check_catheter_capacity(
     cbox_optim,
-    num_phys_catheters: int,
+    num_physical_catheters: int,
     num_bad_segments_depth_0: int,
 ) -> bool:
     """
@@ -1006,7 +995,7 @@ def _check_catheter_capacity(
     """
     num_inserted_catheters = _count_physical_catheters_used(
         cbox_optim.plan.catheter_table, cbox_optim.cluster_box)
-    if num_bad_segments_depth_0 + num_phys_catheters > len(cbox_optim.cluster_box[0]):
+    if num_bad_segments_depth_0 + num_physical_catheters > len(cbox_optim.cluster_box[0]):
         print(
             f"No More space on the catheter table to add new catheters"
             f"The total number of possible catheters is {len(cbox_optim.cluster_box[0])}"
@@ -1019,9 +1008,9 @@ def _check_catheter_capacity(
 
 def _optimize_catheter_selection(
     cbox_optim,
-    c_equal_1_constraints: dict,
-    prepandicular_catheters: bool,
-    prepandicular_constraints: dict | None,
+    inserted_constraints: dict,
+    perpendicular_catheters: bool,
+    perpendicular_constraints: dict | None,
 ):
     """
     Bind the previous C* constraints and compute the optimal catheter
@@ -1029,15 +1018,15 @@ def _optimize_catheter_selection(
     were applied. Returns (optimized_plan, elapsed_seconds).
     """
     cbox_optim.optimization_object.set_constraints(
-        constraint_config_dict=c_equal_1_constraints)
+        constraint_config_dict=inserted_constraints)
 
     t0_cath = time()
     optimized_plan = cbox_optim.get_optimized_plan_from_model()
     t1_cath = time()
 
-    if prepandicular_catheters and prepandicular_constraints is not None:
+    if perpendicular_catheters and perpendicular_constraints is not None:
         # # Free the model for future constraints
-        cbox_optim.optimization_object.remove_constraints(prepandicular_constraints)
+        cbox_optim.optimization_object.remove_constraints(perpendicular_constraints)
 
     return optimized_plan, t1_cath - t0_cath
 
@@ -1045,30 +1034,30 @@ def _disturb_optimized_catheters(
     cbox_optim,
     optimized_plan,
     prob_catheter_deviation: float,
-    c_equal_1_constraints: dict,
+    inserted_constraints: dict,
 ):
     """
     Disturb the unconstrained catheters of the optimized plan according to
     `prob_catheter_deviation`. Catheters bound to 1 (already inserted) are
     protected from disturbance. Returns the disturbed catheter table.
     """
-    donot_disturbe_catheters = _get_bound_catheter_names(c_equal_1_constraints)
-    return disturbe_catheter_table(
+    inserted_catheter_names = _get_inserted_catheter_names(inserted_constraints)
+    return disturb_catheter_table(
         catheter_table=optimized_plan.catheter_table,
         prob_catheter_deviation=prob_catheter_deviation,
         cluster_box=cbox_optim.cluster_box,
-        donot_disturbe_catheters=donot_disturbe_catheters,
+        inserted_catheter_names=inserted_catheter_names,
     )
 
-def _bind_disturbed_catheters(
+def _bind_optimized_catheters(
     disturbed_catheter_table,
-    c_equal_1_constraints: dict,
+    inserted_constraints: dict,
 ) -> tuple[dict, dict]:
     """
     Build the C* binding constraints from the disturbed catheter table:
     catheters with channel_total_time == 0 are bound to 0, all others to 1.
-    Mutates `c_equal_1_constraints` in place and returns
-    (c_equal_1_constraints, c_equal_0_constraints).
+    Mutates `inserted_constraints` in place and returns
+    (inserted_constraints, c_equal_0_constraints).
     """
     c_equal_0_constraints = defaultdict(Constraint_Config)
     for catheter in disturbed_catheter_table:
@@ -1087,12 +1076,12 @@ def _bind_disturbed_catheters(
                 equal=1,
                 variable_name_ids=[catheter.name_id],
             )
-            c_equal_1_constraints[bind_to_1.name_id] = bind_to_1
-    return c_equal_1_constraints, c_equal_0_constraints
+            inserted_constraints[bind_to_1.name_id] = bind_to_1
+    return inserted_constraints, c_equal_0_constraints
 
 def _resolve_collision_conflicts(
     cbox_optim,
-    c_equal_1_constraints: dict,
+    inserted_constraints: dict,
     c_equal_0_constraints: dict,
 ) -> list:
     """
@@ -1103,15 +1092,15 @@ def _resolve_collision_conflicts(
     collision_pairs = [
         constr.variable_name_ids for constr in
         cbox_optim.geometric_constraint_dict["collision"].values()]
-    c_eq_1_catheters = _get_bound_catheter_names(c_equal_1_constraints)
+    inserted_catheter_names = _get_inserted_catheter_names(inserted_constraints)
 
     conflict_found = []
     for col_pair in collision_pairs:
-        if (col_pair[0] in c_eq_1_catheters
-            and col_pair[1] in c_eq_1_catheters):
+        if (col_pair[0] in inserted_catheter_names
+            and col_pair[1] in inserted_catheter_names):
             conflict_found.append(col_pair)
             set_to_zero = random.choice(col_pair)
-            c_equal_1_constraints.pop(f"bound_catheter_{set_to_zero}_eq")
+            inserted_constraints.pop(f"bound_catheter_{set_to_zero}_eq")
             bind_to_0 = Constraint_Config(
                 constraint_type="bound",
                 variable_type="catheter",
@@ -1121,9 +1110,9 @@ def _resolve_collision_conflicts(
             c_equal_0_constraints[bind_to_0.name_id] = bind_to_0
     return conflict_found
 
-def _update_num_catheters_binding(
+def _apply_catheter_binding_constraints(
     cbox_optim,
-    c_equal_1_constraints: dict,
+    inserted_constraints: dict,
     c_equal_0_constraints: dict,
 ) -> None:
     """
@@ -1133,7 +1122,7 @@ def _update_num_catheters_binding(
     cbox_optim.optimization_object.remove_constraints(
         cbox_optim.geometric_constraint_dict["num_catheters"])
     cbox_optim.optimization_object.set_constraints(
-        constraint_config_dict=c_equal_1_constraints)
+        constraint_config_dict=inserted_constraints)
     cbox_optim.optimization_object.set_constraints(
         constraint_config_dict=c_equal_0_constraints)
 
@@ -1155,7 +1144,7 @@ def _run_moo_timed(cbox_optim, config_moo):
 def _record_iteration_results(
     dir_output: Path | None,
     out_list: list,
-    physical_catheters_used: int,
+    inserted_catheter_count: int,
     acceptance_rate: float,
     time_optim_catheters: float,
     time_weight_tuning: float,
@@ -1168,7 +1157,7 @@ def _record_iteration_results(
     """
     out_list.append(pd.concat([
         pd.Series({
-            "num_physical_catheters": physical_catheters_used,
+            "num_physical_catheters": inserted_catheter_count,
             "acceptance_rate": acceptance_rate,
             "time_optim_catheters": time_optim_catheters,
             "time_weight_tuning": time_weight_tuning,
@@ -1177,6 +1166,6 @@ def _record_iteration_results(
     ]))
     if dir_output is not None:
         pd.DataFrame(out_list).to_csv(dir_output / "results.csv")
-        print(f"Wrote sequential trail for {physical_catheters_used} Catheters")
+        print(f"Wrote sequential trail for {inserted_catheter_count} Catheters")
         cbox_optim.export_to(
-            out_dir=dir_output / f"cbox_{physical_catheters_used}_catheters")
+            out_dir=dir_output / f"cbox_{inserted_catheter_count}_catheters")
