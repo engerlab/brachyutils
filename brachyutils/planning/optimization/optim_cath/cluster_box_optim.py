@@ -576,6 +576,7 @@ def run_sequential_catheter_optimization(
     config_moo: Config_MOO,
     prob_catheter_deviation: Annotated[float, "0.0 to 1.0"] = 0,
     perpendicular_catheters: bool = False,
+    insert_catheters: bool = True,
     dir_output: str | Path = None,
 ):
     r"""
@@ -610,6 +611,9 @@ def run_sequential_catheter_optimization(
     - `perpendicular_catheters` := If true, an additional constraint is added per segment
     cluster that tells the model to pick only the straight catheters or not. Note that
     during robustness analysis, the disturbance may deviate from perpendicular path.
+    - `insert_catheters` := If true, the selected catheters are kept fixed for the
+    subsequent steps. If false, they are only bound for the current step, so every
+    step re-optimizes from the same inserted set. Disturbance and recording still apply.
     - `dir_output`:= directory where the outputs will be written to
 
     ### Outputs:
@@ -704,22 +708,26 @@ def run_sequential_catheter_optimization(
 
         # # get ready for MOO by binding the model to c*
         # # c* has two parts those that =1 and =0.
-        inserted_constraints, c_equal_0_constraints = _bind_optimized_catheters(
+        # # When not inserting, the selected catheters are bound only for this
+        # # step, so bind a copy of the persistent inserted constraints.
+        step_constraints = (
+            inserted_constraints if insert_catheters else dict(inserted_constraints))
+        step_constraints, c_equal_0_constraints = _bind_optimized_catheters(
             disturbed_catheter_table=disturbed_catheter_table,
-            inserted_constraints=inserted_constraints,
+            inserted_constraints=step_constraints,
         )
 
         # # Make sure there are no colliding pairs in the disturbed
         # # catheter table! resolve by setting one to zero randomly.
         _resolve_collision_conflicts(
             cbox_optim=cbox_optim,
-            inserted_constraints=inserted_constraints,
+            inserted_constraints=step_constraints,
             c_equal_0_constraints=c_equal_0_constraints,
         )
 
         _apply_catheter_binding_constraints(
             cbox_optim=cbox_optim,
-            inserted_constraints=inserted_constraints,
+            inserted_constraints=step_constraints,
             c_equal_0_constraints=c_equal_0_constraints,
         )
 
@@ -734,6 +742,14 @@ def run_sequential_catheter_optimization(
         # # Free the catheters that were bound 0 for next iteration!
         cbox_optim.optimization_object.remove_constraints(
             constraint_config_dict=c_equal_0_constraints)
+
+        if not insert_catheters:
+            # # Free the selected catheters bound only for this step
+            step_only_constraints = {
+                name: constr for name, constr in step_constraints.items()
+                if name not in inserted_constraints}
+            cbox_optim.optimization_object.remove_constraints(
+                constraint_config_dict=step_only_constraints)
 
         inserted_catheter_count = _count_physical_catheters_used(
             catheter_table=disturbed_catheter_table,
