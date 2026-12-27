@@ -105,7 +105,7 @@ class Catheter(BaseModel):
         If digitization point is none, return the last dwell position.
         """
         if self.digitization_points is not None:
-            return self.digitization_points[1]
+            return self.digitization_points[-1]
         else:
             return self.dwells[-1].position if self.dwells else None
 

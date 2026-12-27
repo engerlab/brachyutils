@@ -843,14 +843,14 @@ def _disturb_this_cluster(
                 catheter_2_turn_off = catheter.name_id
                 catheter.reset_dwelltimes_to(0.0)
                 _deactivate_this_cluster(
-                    catheter.digitization_points[1],
+                    catheter.digitization_points[0],
                     catheter_table,
                     cluster_box)
             else:
                 # run the same process on the child cluster (recussion alert)
                 _disturb_this_cluster(
                     prob_segment_disturbance,
-                    catheter.digitization_points[1],
+                    catheter.digitization_points[0],
                     catheter_table,
                     cluster_box,
                     inserted_catheter_names,
@@ -869,7 +869,7 @@ def _disturb_this_cluster(
     catheter = catheter_table.get_catheters_by_ids([random_neighbour_id]).pop()
     catheter.reset_dwelltimes_to(1)
     _activate_this_cluster(
-        catheter.digitization_points[1],
+        catheter.digitization_points[0],
         catheter_table,
         cluster_box)
 
@@ -899,7 +899,7 @@ def _deactivate_this_cluster(
         return
     for catheter in catheter_table.get_catheters_by_ids(
         cluster.catheter_name_ids):
-        next_insertion_point = catheter.digitization_points[1]
+        next_insertion_point = catheter.digitization_points[0]
         if catheter.channel_total_time != 0:
             catheter.reset_dwelltimes_to(0.0)
     _deactivate_this_cluster(
@@ -937,7 +937,7 @@ def _activate_this_cluster(
         num_sampling += 1
 
     catheter.reset_dwelltimes_to(1.0)
-    _activate_this_cluster(catheter.digitization_points[1], catheter_table, cluster_box)
+    _activate_this_cluster(catheter.digitization_points[0], catheter_table, cluster_box)
 
 def _count_physical_catheters_used(
     catheter_table:CatheterTable,

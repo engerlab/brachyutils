@@ -268,7 +268,7 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
             for idx, segment in enumerate(self.all_segments_list):
                 catheter = Catheter(
                     index=idx,
-                    digitization_points=segment.line
+                    digitization_points=segment.line[::-1]
                 )
                 segment.catheter_name_id = catheter.name_id
                 all_catheters.append(catheter)
@@ -490,7 +490,7 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
             return catheters_on_chain
 
         return self.get_catheters_on_chain(
-            insert_position=catheter.digitization_points[1],
+            insert_position=catheter.digitization_points[0],
             catheter_table=catheter_table,
             catheters_on_chain=catheters_on_chain,)
 

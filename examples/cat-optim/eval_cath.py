@@ -416,38 +416,38 @@ if __name__ == "__main__":
         ]
 
     scenarios = {
-        "perpendicular":
-            Config_ClusterBox(
-                num_physical_catheters=20,
-                dose_grid_spacing=1.0,
-                box_rotation_deg=0,
-                insertion_point_spacing_mm=5,
-                num_decision_planes=2,
-                config_catheter_rotation=Config_Catheter_Rotation(
-                        x_angle_max = 0,
-                        y_angle_max = 0,
-                    ),
-                oar_collision_margin_mm = 3,
-                segment_collision_margin_mm = 5.1,
-                box_margin_mm = [6, 6, 3],
-                generation_mode = "cvt",
-                ),
-        "angled-insertion-1":
-            Config_ClusterBox(
-                num_physical_catheters=20,
-                dose_grid_spacing=1.0,
-                box_rotation_deg=0,
-                insertion_point_spacing_mm=5,
-                num_decision_planes=2,
-                config_catheter_rotation=Config_Catheter_Rotation(
-                        x_angle_max = 5,
-                        y_angle_max = 5,
-                    ),
-                oar_collision_margin_mm = 3,
-                segment_collision_margin_mm = 5.1,
-                box_margin_mm = [6, 6, 3],
-                generation_mode = "cvt",
-                ),
+        # "perpendicular":
+        #     Config_ClusterBox(
+        #         num_physical_catheters=20,
+        #         dose_grid_spacing=1.0,
+        #         box_rotation_deg=0,
+        #         insertion_point_spacing_mm=5,
+        #         num_decision_planes=2,
+        #         config_catheter_rotation=Config_Catheter_Rotation(
+        #                 x_angle_max = 0,
+        #                 y_angle_max = 0,
+        #             ),
+        #         oar_collision_margin_mm = 3,
+        #         segment_collision_margin_mm = 5.1,
+        #         box_margin_mm = [6, 6, 3],
+        #         generation_mode = "cvt",
+        #         ),
+        # "angled-insertion-1":
+        #     Config_ClusterBox(
+        #         num_physical_catheters=20,
+        #         dose_grid_spacing=1.0,
+        #         box_rotation_deg=0,
+        #         insertion_point_spacing_mm=5,
+        #         num_decision_planes=2,
+        #         config_catheter_rotation=Config_Catheter_Rotation(
+        #                 x_angle_max = 5,
+        #                 y_angle_max = 5,
+        #             ),
+        #         oar_collision_margin_mm = 3,
+        #         segment_collision_margin_mm = 5.1,
+        #         box_margin_mm = [6, 6, 3],
+        #         generation_mode = "cvt",
+        #         ),
         # "angled-insertion-2":
         #     Config_ClusterBox(
         #         num_physical_catheters=20,
