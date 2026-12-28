@@ -1487,7 +1487,7 @@ config do not match for structure {struc.name}"
         avg_num_dwells = target_volumes / (4/3 * np.pi * dwell_reach_mm**3)
         avg_num_dwells_per_catheters = max_target_length / dwell_reach_mm # assuming 5 mm spacing between dwell positions
         min_avg_num_catheters = avg_num_dwells / avg_num_dwells_per_catheters
-        return min_avg_num_catheters
+        return int(np.floor(min_avg_num_catheters))
 
     def get_dwell_reach_mm(
         self,
