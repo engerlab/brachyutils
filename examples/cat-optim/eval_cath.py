@@ -299,7 +299,7 @@ def find_clinical_plan_with_minimum_catheters(
                 dwell_reach_mm = 5.0
             )
             step = 1
-            max_num_catheters = clusterbox_optim.get_physical_catheter_table()
+            max_num_catheters = len(clusterbox_optim.get_physical_catheter_table())
             structure_names = ["CTV", "RECTUM", "URETHRA", "CONTROL_RING(CTV)"]
             parameter_space = {}
             for name in structure_names:
@@ -317,21 +317,21 @@ def find_clinical_plan_with_minimum_catheters(
                 else:
                     parameter_space[f"penalty_weight_linear({name})"] = [1, 500]
                     # parameter_space[f"penalty_weight_quadratic({name})"] = [1, 5]
-            slack_objective_threshold={
+            # slack_objective_threshold={
                     # "D90%(CTV)": 0,
                     # "D2cc(RECTUM)": 0,
-                    "D10%(URETHRA)": -0.2,
-                    "D30%(URETHRA)": -0.2,
+                    # "D10%(URETHRA)": -0.2,
+                    # "D30%(URETHRA)": -0.2,
                     # "D1cc(RECTUM)":0,
                     # "D0.1cc(URETHRA)":0,
                     # "V150%(CTV)":0,
-                    }
+                    # }
             config_moo = Config_MOO(
                 moo_class="MOO_Ax",
                 sampler_name_id="qNEHVI",
                 parameter_space=parameter_space,
                 anchor_dvh_metric={"V100%(CTV)":90},
-                slack_objective_threshold=slack_objective_threshold,
+                # slack_objective_threshold=slack_objective_threshold,
                 device="cuda",
                 n_random_samples=100,
                 use_random_samples_in_warmup=True,
@@ -341,14 +341,14 @@ def find_clinical_plan_with_minimum_catheters(
             )
 
             run_sequential_catheter_optimization(
-                clusterbox_optim=clusterbox_optim,
+                cbox_optim=clusterbox_optim,
                 range_num_physical_catheters=range(
                     min_num_catheters,
                     max_num_catheters,
                     step
                 ),
                 insert_catheters=False,
-                dir_out=dir_out/scenario_name/dcm_dir.stem,
+                dir_output=dir_out/scenario_name/dcm_dir.stem,
                 config_moo=config_moo
             )
 
