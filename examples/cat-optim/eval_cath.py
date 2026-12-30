@@ -339,7 +339,8 @@ def find_clinical_plan_with_minimum_catheters(
                 trial_batch_size=4,
                 top_plan_criteria={"D0.1cc(URETHRA)": "min"},
             )
-
+            print("debug here")
+            break
             run_sequential_catheter_optimization(
                 cbox_optim=clusterbox_optim,
                 range_num_physical_catheters=range(

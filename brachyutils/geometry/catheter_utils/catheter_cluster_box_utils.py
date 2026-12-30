@@ -597,10 +597,15 @@ def segment_lines_to_ply(
     out_ply_dir = Path(out_ply_dir)
     out_ply_dir.mkdir(parents=True, exist_ok=True)
     for i, line in enumerate(point_pairs):
-        tube = line_to_tube(np.array(line[0]), np.array(line[1]), catheter_radius)
-        if tube is not None:
+        # a line can be a polyline (bent catheter); export it as a single mesh
+        tubes = [
+            line_to_tube(np.array(p0), np.array(p1), catheter_radius)
+            for p0, p1 in zip(line[:-1], line[1:])
+        ]
+        tubes = [tube for tube in tubes if tube is not None]
+        if tubes:
             path = out_ply_dir / f"line_{i:03d}.ply"
-            tube.export(path)
+            trimesh.util.concatenate(tubes).export(path)
 
 class TupleKeyDict(dict):
     def __init__(self, data, _dim=0):

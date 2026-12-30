@@ -20,20 +20,21 @@ class Segment(BaseModel):
     r"""
     ### Purpose:
     - Represents a single catheter trajectory segment between a departure point and a landing point.
+    In 'cvt' mode it is a whole chain: a polyline that can bend at intermediate points.
     - Used to group candidate catheter paths within a shared insertion point cluster.
 
     ### Attributes:
     - index: int := the index of the segment within its cluster.
     - cluster_name_id: str := identifier for the cluster that this segment belongs to. 
     The format is (SegmentCluster.depth, SegmentCluster.index+1)
-    - line: List[List[float]] := the departure and landing points of the segment in patient coordinates.
-      The value is expected to be a list containing two 3D points.
+    - line: List[List[float]] := the points of the segment in patient coordinates, ordered from
+      departure to landing. At least two 3D points; more than two for a bent (merged) segment.
     """
     
     index:int = Field(..., description="The index of the segment in its cluster")
     cluster_name_id: str = Field(..., description="The cluster that this segment stems from")
-    line:List[List[float]] = Field(..., description="The departure and landing point of the \
-segment in patients coordinates.")
+    line:List[List[float]] = Field(..., description="The points of the segment, from departure \
+to landing, in patients coordinates.")
     # these attributes will be set and used later when interacting with the optimization model.
     catheter_name_id:int = None
     x_angle: float = Field(None, description="Angle of this segment rotating around Y axis\
@@ -41,7 +42,7 @@ with respect to the normal of its decision plane.")
     y_angle: float = Field(None, description="Angle of this segment rotating around X axis\
     with respect to the normal of its decision plane.")
     def model_post_init(self, __context):
-        if len(self.line) != 2:
+        if len(self.line) < 2:
             raise ValueError(f"Line attribute must have a start and endpoint \
 for {self.name_id}")
 
@@ -197,7 +198,8 @@ catheter segments (mm). Measured as center of the catheter segments.")
     box_margin_mm: float | List[float] = Field(default=0, description="The margin between the box boundaries and the OARs")
     generation_mode: Literal["tree", "cvt"] = Field("tree", description="The mode of generating the catheter box. \
 'tree' mode generates a tree structure of segments on a grid according to `insesrtion_point_spacing_mm`, \
-while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
+while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments. In 'cvt' mode \
+the segments of a chain are merged into one segment, i.e. one bendy catheter.")
     cvt_iters: int = Field(default=100, description="The number of iterations for the CVT algorithm.")
     max_snap_candidates: int = Field(default=10, description="The maximum number of snap candidates for each segment.")
     drop_incomplete_chains: bool = Field(default=False, description="Whether to drop incomplete chains of segments.")
@@ -251,6 +253,11 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
             )
         # # get the segment clusters and segments from plane dict.
         self.cluster_dict = get_clusters_from_planes(plane_dict=self._plane_dict)
+        if self.generation_mode == "cvt":
+            self.cluster_dict = merge_chain_clusters(
+                cluster_dict=self.cluster_dict,
+                plane_normal=self._plane_dict[min(self._plane_dict)].normal,
+            )
         return self
 
     @computed_field
@@ -266,6 +273,7 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
         else:
             all_catheters = []
             for idx, segment in enumerate(self.all_segments_list):
+                # in cvt mode the segment is a whole chain, so the catheter is bendy
                 catheter = Catheter(
                     index=idx,
                     digitization_points=segment.line[::-1]
@@ -361,10 +369,13 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
         ### Outputs:
         - colliding_segments: List[Tuple[Segment]]: List of colliding segment pairs.
         """
-        all_departure_points, all_landing_points = [], []
-        for segment in self.all_segments_list:
-            all_departure_points.append(segment.line[0])
-            all_landing_points.append(segment.line[1])
+        # collisions are checked between the straight pieces of each segment
+        all_departure_points, all_landing_points, owners = [], [], []
+        for segment_index, segment in enumerate(self.all_segments_list):
+            for start, end in zip(segment.line[:-1], segment.line[1:]):
+                all_departure_points.append(start)
+                all_landing_points.append(end)
+                owners.append(segment_index)
         all_departure_points = np.array(all_departure_points, dtype=np.float32)
         all_landing_points = np.array(all_landing_points, dtype=np.float32)
 
@@ -372,13 +383,15 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
             starts=all_departure_points,
             ends=all_landing_points,
             danger_mm=self.segment_collision_margin_mm,)
-        colliding_segments = []
-        for colliding_pair in colliding_pair_indicies:
-            colliding_segments.append(
-                (self.all_segments_list[colliding_pair[0]],
-                self.all_segments_list[colliding_pair[1]],)
-            )
-        return colliding_segments
+        owner_pairs = dict.fromkeys(
+            tuple(sorted((owners[i], owners[j])))
+            for i, j in colliding_pair_indicies
+            if owners[i] != owners[j]
+        )
+        return [
+            (self.all_segments_list[i], self.all_segments_list[j])
+            for i, j in owner_pairs
+        ]
 
     def get_parent_segments(
         self,
@@ -402,7 +415,7 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
             parents_found = []
         shallower_segments = list(self[this_cluster.depth-1].values())
         for possible_parent_segment in shallower_segments:
-            if this_cluster.insert_position == possible_parent_segment.line[1]:
+            if this_cluster.insert_position == possible_parent_segment.line[-1]:
                 parents_found.append(possible_parent_segment)
                 return self.get_parent_segments(
                     possible_parent_segment.cluster_name_id,
@@ -419,12 +432,9 @@ while 'cvt' mode uses Centroidal Voronoi Tessellation to generate segments.")
             out_ply_dir=out_ply_dir,
             decision_plane_dict=self._plane_dict
         )
-        all_segments_lines = np.array(
-            [seg.line for seg in self.all_segments_list]
-        )
         segment_lines_to_ply(
             out_ply_dir=out_ply_dir,
-            point_pairs=all_segments_lines
+            point_pairs=[seg.line for seg in self.all_segments_list]
         )
 
     def get_cluster_by_insert_position(
@@ -534,3 +544,48 @@ def get_clusters_from_planes(
             cluster.segment_dict = segment_dict
             cluster_dict[cluster.name_id] = cluster
     return cluster_dict
+
+def merge_chain_clusters(
+    cluster_dict: Dict[str, SegmentCluster],
+    plane_normal: np.typing.ArrayLike,
+    ) -> Dict[str, SegmentCluster]:
+    r"""
+    ### Purpose:
+    - To merge the segments of each chain into one segment. Only valid for unbranched
+    chains (cvt mode), where each cluster holds exactly one segment.
+
+    ### Inputs:
+    - cluster_dict := clusters returned by get_clusters_from_planes().
+    - plane_normal := normal of the first decision plane, used for the segment angles.
+
+    ### Outputs:
+    - merged_cluster_dict := one depth 0 cluster per chain. The angles of its segment are
+    those of the straight line from the insertion point to the last landing point.
+    """
+    next_segments = {
+        (cluster.depth, tuple(cluster.insert_position)): cluster[0]
+        for cluster in cluster_dict.values()
+    }
+    merged_cluster_dict = {}
+    for cluster in cluster_dict.values():
+        if cluster.depth != 0:
+            continue
+        line = list(cluster[0].line)
+        depth = 1
+        while (depth, tuple(line[-1])) in next_segments:
+            line.append(next_segments[(depth, tuple(line[-1]))].line[-1])
+            depth += 1
+        x_angle, y_angle = get_angles([line[0], line[-1]], plane_normal)
+        segment = Segment(
+            cluster_name_id=cluster.name_id,
+            index=0,
+            line=line,
+            x_angle=x_angle,
+            y_angle=y_angle,
+        )
+        merged_cluster_dict[cluster.name_id] = SegmentCluster(
+            index=cluster.index,
+            depth=0,
+            segment_dict={0: segment},
+        )
+    return merged_cluster_dict
