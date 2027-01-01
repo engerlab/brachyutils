@@ -164,6 +164,20 @@ def test_cluster_box(
     if return_box:
         return cc_box
 
+def test_add_catheters():
+    cc_box = test_cluster_box(return_box=True, use_cvt=True)
+    cc_box.insertion_point_spacing_mm = 3     # free up room next to the initial catheters
+    num_before = len(cc_box)
+    assert len(cc_box.catheter_table.catheters_dict) == num_before
+
+    assert cc_box.add_catheters(2) == "added"
+    assert cc_box.num_physical_catheters == num_before + 2
+    assert len(cc_box.catheter_table.catheters_dict) == num_before + 2
+
+    # a request beyond the capacity leaves the box unchanged
+    too_many = cc_box.max_num_catheters - len(cc_box) + 1
+    assert cc_box.add_catheters(too_many) == "capacity is reached"
+    assert len(cc_box) == cc_box.num_physical_catheters == num_before + 2
 def test_catheter_table_from_clusterbox():
     cc_box = test_cluster_box(True)
     cath_table = cc_box.catheter_table

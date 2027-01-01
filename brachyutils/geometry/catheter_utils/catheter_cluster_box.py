@@ -14,7 +14,11 @@ from brachyutils.geometry.catheter_utils.catheter_cluster_box_utils import (
     TupleKeyDict, find_colliding_pairs,
     get_angles
     )
-from brachyutils.geometry.catheter_utils.cvt_candidate_segments import generate_candidate_segments_cvt
+from brachyutils.geometry.catheter_utils.cvt_candidate_segments import (
+    generate_candidate_segments_cvt,
+    add_cvt_chain,
+    _max_catheters,
+)
 
 class Segment(BaseModel):
     r"""
@@ -145,7 +149,6 @@ class ClusterBox(BaseModel):
 
     ### Attributes:
     - num_physical_catheters: int := the number of physical catheters to be inserted.
-    provide a single int for equality or [low, high] for a range.
     - structure_dict: Dict[str, Trimesh] := a dictionary of structures to be considered
     for catheter trajectory optimization.
     - box_rotation_deg: float := the rotation angle of the catheter box around the right left (X) axis (degrees).
@@ -175,8 +178,8 @@ structures to be considered for catheter trajectory optimization.")
     target_structure_names: List[str] = Field(..., description="The list of the names of the target \
 structures; Usually CTV or PTV.")
     # # Attributes with defaults.
-    num_physical_catheters: int | List[int] = Field(default=1, description="the number of physical \
-catheters to be inserted. Provide a single int for equality or [low, high] for a range.")
+    num_physical_catheters: int = Field(default=1, gt=0, description="the number of physical \
+catheters to be inserted.")
     dose_grid_spacing: float | List[float] = Field(default=3.0, description="The spacing of the dose grid in mm \
 used for DVH evaluation. Note the optimization dose grid is set in the Optimization Config.")
     box_rotation_deg: float = Field(default=0, description="the rotation angle of the catheter box \
@@ -209,6 +212,8 @@ the segments of a chain are merged into one segment, i.e. one bendy catheter.")
     # the keys are the depth, cluster index, segment index
     _cached_segment_dict: TupleKeyDict = None
     _cached_catheter_table: CatheterTable = None
+    # planes, meshes and angle config kept from CVT generation, used by add_catheter()
+    _cvt_context: dict = None
 
     _plane_dict: Dict[str, Decision_Plane]
 
@@ -236,7 +241,9 @@ the segments of a chain are merged into one segment, i.e. one bendy catheter.")
                 bb_margin_mm = self.box_margin_mm,
             )
         elif self.generation_mode == "cvt":
+            self._cvt_context = {}
             _, self._plane_dict = generate_candidate_segments_cvt(
+                context_out=self._cvt_context,
                 mesh_dict=self.structure_dict,
                 insertion_point_spacing_mm=self.insertion_point_spacing_mm,
                 oar_danger_dist_mm=self.oar_collision_margin_mm,
@@ -258,7 +265,99 @@ the segments of a chain are merged into one segment, i.e. one bendy catheter.")
                 cluster_dict=self.cluster_dict,
                 plane_normal=self._plane_dict[min(self._plane_dict)].normal,
             )
+            # the request may have been capped by the capacity of the box
+            if self.cluster_dict:
+                self.num_physical_catheters = len(self.cluster_dict)
         return self
+
+    @property
+    def max_num_catheters(self) -> int:
+        r"""
+        ### Purpose:
+        - Estimated maximum number of catheters that fit in the box (cvt mode only), at
+        the current insertion_point_spacing_mm. It is the hex packing count of the
+        OAR-free target area on the tightest decision plane.
+        """
+        if not self._cvt_context:
+            raise NotImplementedError("The capacity is only available for generation_mode='cvt'.")
+        return _max_catheters(self._cvt_context["plane_samples"], self.insertion_point_spacing_mm)
+
+    def add_catheter(
+        self, seed: int | None = None
+        ) -> Literal["added", "capacity is reached", "no valid placement found"]:
+        r"""
+        ### Purpose:
+        - To insert one more catheter. Same as add_catheters(1).
+        """
+        return self.add_catheters(1, seed=seed)
+
+    def add_catheters(
+        self, n: int, seed: int | None = None
+        ) -> Literal["added", "capacity is reached", "no valid placement found"]:
+        r"""
+        ### Purpose:
+        - To insert n more catheter chains into the free space left by the existing chains
+        (cvt mode only). Either all n are inserted or the box is left unchanged.
+
+        ### Inputs:
+        - n: int := the number of catheters to add.
+        - seed: int | None := seed for the CVT sampling. Defaults to the number of catheters
+        present when each chain is generated.
+
+        ### Outputs:
+        - "added" if n catheters were added.
+        - "capacity is reached" if the total would exceed max_num_catheters.
+        - "no valid placement found" if the total is within max_num_catheters, but the
+        search could not place all n catheters.
+
+        ### Side effects:
+        - On success, adds n depth 0 clusters to cluster_dict, then updates
+        num_physical_catheters and clears the cached segment dict and catheter table.
+        """
+        if n < 1:
+            raise ValueError("n must be a positive integer.")
+        if self.generation_mode != "cvt":
+            raise NotImplementedError("Adding catheters is only implemented for generation_mode='cvt'.")
+        if not self._cvt_context:
+            raise RuntimeError("The CVT context is missing; build the box with generation_mode='cvt'.")
+        if len(self.cluster_dict) + n > self.max_num_catheters:
+            return "capacity is reached"
+        existing_chains = [
+            list(next(iter(cluster.segment_dict.values())).line) for cluster in self.cluster_dict.values()
+        ]
+        new_chains = []
+        for _ in range(n):
+            chain = add_cvt_chain(
+                ctx=self._cvt_context,
+                existing_chains=existing_chains,
+                insertion_point_spacing_mm=self.insertion_point_spacing_mm,
+                segment_collision_margin_mm=self.segment_collision_margin_mm,
+                cvt_iters=self.cvt_iters,
+                max_snap_candidates=self.max_snap_candidates,
+                seed=len(existing_chains) if seed is None else seed,
+            )
+            if chain is None:
+                return "no valid placement found"
+            new_chains.append(chain)
+            existing_chains.append(chain.tolist())
+
+        next_index = max((cluster.index for cluster in self.cluster_dict.values()), default=-1) + 1
+        plane_normal = self._plane_dict[min(self._plane_dict)].normal
+        for index, chain in enumerate(new_chains, start=next_index):
+            cluster = SegmentCluster(index=index, depth=0)
+            x_angle, y_angle = get_angles([chain[0], chain[-1]], plane_normal)
+            cluster.segment_dict = {0: Segment(
+                cluster_name_id=cluster.name_id,
+                index=0,
+                line=chain.tolist(),
+                x_angle=x_angle,
+                y_angle=y_angle,
+            )}
+            self.cluster_dict[cluster.name_id] = cluster
+        self._cached_segment_dict = None
+        self._cached_catheter_table = None
+        self.num_physical_catheters = len(self.cluster_dict)
+        return "added"
 
     @computed_field
     @property

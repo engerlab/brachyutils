@@ -27,6 +27,7 @@ from brachyutils.geometry.catheter_utils.catheter_cluster_box_utils import (
     obb_planes,
     line_is_invalid,
     normalize,
+    find_colliding_pairs,
 )
 from brachyutils.geometry.catheter_utils.config_cathgen import (
     Config_Catheter_Rotation as _ConfigRotation,
@@ -120,6 +121,12 @@ def _plane_samples(plane, target_meshes, oar_meshes, oar_tree, margin, n_ref):
     return dict(origin=origin, x_ax=x_ax, y_ax=y_ax,
                 samples=cand[ok], h=h, kind=kind)
 
+def _max_catheters(plane_ctxs, spacing_mm):
+    """Estimated number of points `spacing_mm` apart (hex packing) that fit on the
+    tightest plane. Every catheter needs one point on each plane."""
+    free_area = min(len(c["samples"]) * c["h"] ** 2 for c in plane_ctxs)
+    return max(1, int(free_area / (0.866 * spacing_mm ** 2)))
+
 
 # ----------------------------------------------------------------------------
 # CVT (Lloyd) routines
@@ -183,6 +190,7 @@ def generate_candidate_segments_cvt(
     max_snap_candidates: int = 50,
     drop_incomplete_chains: bool = False,
     seed: int = 0,
+    context_out: Dict = None,
     **kwargs,
 ) -> Tuple[List, Dict]:
     """
@@ -203,6 +211,8 @@ def generate_candidate_segments_cvt(
     - cvt_iters: Lloyd iterations.
     - max_snap_candidates: alternative landing points tried when the CVT point is invalid.
     - drop_incomplete_chains: drop catheters that cannot reach the last plane.
+    - context_out: optional dict, filled with what add_cvt_chain() needs to add
+      catheters later (planes, meshes, OAR tree, margins, rotation config).
     - kwargs: bb_margin_mm, bb_box_rotation_deg, bb_num_planes.
 
     ### Outputs:
@@ -254,12 +264,22 @@ def generate_candidate_segments_cvt(
     margin = max(oar_danger_dist_mm - catheter_radius_mm, 0.0)
     oar_tree = (cKDTree(np.vstack([m.vertices for m in oar_meshes]))
                 if oar_meshes else None)
+    # sample every plane up front: the tightest one limits the number of catheters
+    plane_ctxs = [_plane_samples(p, target_meshes, oar_meshes, oar_tree,
+                                 margin, num_physical_catheters) for p in planes]
+    n_max = _max_catheters(plane_ctxs, insertion_point_spacing_mm)
+    if context_out is not None:
+        # `planes` is the list used for growing chains (the dropped plane is already gone)
+        context_out.update(
+            planes=planes, plane_samples=plane_ctxs, drop_2nd_plane=drop_2nd_plane, cfg=cfg,
+            oar_meshes=oar_meshes, margin=margin,
+        )
+    if num_physical_catheters > n_max:
+        print(f"Capacity is reached: requested {num_physical_catheters} catheters, "
+              f"the box fits about {n_max}")
 
     # --- plane 0: ordinary CVT gives the insertion points ---
-    ctx0 = _plane_samples(planes[0], target_meshes, oar_meshes, oar_tree,
-                          margin, num_physical_catheters)
-    area0 = len(ctx0["samples"]) * ctx0["h"] ** 2
-    n_max = max(1, int(area0 / (0.866 * insertion_point_spacing_mm ** 2)))  # hex packing
+    ctx0 = plane_ctxs[0]
     n = min(num_physical_catheters, n_max, len(ctx0["samples"]))
     g0, _ = _cvt_lloyd(ctx0["samples"], n, iters=cvt_iters, rng=rng)
     _, nn = cKDTree(ctx0["samples"]).query(g0)       # snap onto valid samples
@@ -274,8 +294,7 @@ def generate_candidate_segments_cvt(
     num_cvt_steps = 1 if drop_2nd_plane else len(planes) - 1
     for k in range(num_cvt_steps):
         pl, nxt = planes[k], planes[k + 1]
-        ctx = _plane_samples(nxt, target_meshes, oar_meshes, oar_tree,
-                             margin, num_physical_catheters)
+        ctx = plane_ctxs[k + 1]
         o, xa, ya, S = ctx["origin"], ctx["x_ax"], ctx["y_ax"], ctx["samples"]
 
         dz = abs(np.dot(np.asarray(nxt.origin) - np.asarray(pl.origin),
@@ -351,3 +370,163 @@ def generate_candidate_segments_cvt(
         digitization_pairs += lines
     print(f"Catheters: requested {n} | kept {len(keep)} | segments {len(digitization_pairs)}")
     return digitization_pairs, plane_dict
+
+
+# ----------------------------------------------------------------------------
+# Incremental insertion: add one chain next to the existing ones
+# ----------------------------------------------------------------------------
+def _to_world(xy, ctx):
+    return ctx["origin"] + xy[:, 0:1] * ctx["x_ax"] + xy[:, 1:2] * ctx["y_ax"]
+
+
+def _to_local(pts, ctx):
+    rel = np.asarray(pts, dtype=float) - ctx["origin"]
+    return np.column_stack([rel @ ctx["x_ax"], rel @ ctx["y_ax"]])
+
+
+def _min_dist(points, others):
+    """Distance from each point to its nearest point in `others` (inf if none)."""
+    if len(others) == 0:
+        return np.full(len(points), np.inf)
+    d, _ = cKDTree(np.asarray(others, dtype=float)).query(points, k=1)
+    return d
+
+
+def _hits_existing(new_pieces, existing_chains, danger_mm):
+    """True if any new straight piece comes within danger_mm of an existing chain."""
+    existing_pieces = [(a, b) for chain in existing_chains
+                       for a, b in zip(chain[:-1], chain[1:])]
+    if not existing_pieces or not new_pieces:
+        return False
+    pieces = list(new_pieces) + existing_pieces
+    starts = np.array([a for a, _ in pieces], dtype=float)
+    ends = np.array([b for _, b in pieces], dtype=float)
+    pairs = find_colliding_pairs(starts, ends, danger_mm)[0]
+    n_new = len(new_pieces)
+    return bool(np.any((pairs[:, 0] < n_new) != (pairs[:, 1] < n_new)))
+
+
+def add_cvt_chain(
+    ctx: Dict,
+    existing_chains: List,
+    insertion_point_spacing_mm: float,
+    segment_collision_margin_mm: float,
+    cvt_iters: int = 60,
+    max_snap_candidates: int = 50,
+    seed: int = 0,
+) -> np.ndarray | None:
+    """
+    ### Purpose:
+    - Find one new catheter chain that fits in the space left by `existing_chains`.
+
+    ### Method:
+    1. On plane 0, drop samples within `insertion_point_spacing_mm` of existing insertion
+       points. n_max = free area / hex cell area. If n_max < 1 there is no space.
+    2. Run CVT with n_max generators on the free samples. Try the generators from the
+       one farthest from existing insertion points, and grow a chain from each.
+    3. Grow the chain plane by plane with the same constrained CVT as the batch generator.
+       A landing point must keep its spacing from existing landing points, must be free
+       of OAR (line_is_invalid) and must not come within the collision margin of an existing chain.
+
+    ### Inputs:
+    - ctx: the dict filled by generate_candidate_segments_cvt(context_out=...).
+    - existing_chains: list of (k, 3) point arrays, each from insertion point to landing.
+
+    ### Outputs:
+    - The new chain as a (k, 3) array, or None if no space or no valid chain was found.
+    """
+    planes = ctx["planes"]
+    drop_2nd_plane = ctx["drop_2nd_plane"]
+    cfg = ctx["cfg"]
+    oar_meshes, margin = ctx["oar_meshes"], ctx["margin"]
+    plane_samples = ctx["plane_samples"]
+    spacing = insertion_point_spacing_mm
+    existing = [np.asarray(c, dtype=float) for c in existing_chains]
+    existing_insertions = np.array([c[0] for c in existing]).reshape(-1, 3)
+    rng = np.random.default_rng(seed)
+
+    # --- plane 0: free samples and room for more ---
+    c0 = plane_samples[0]
+    S0, h0 = c0["samples"], c0["h"]
+    free0 = S0[_min_dist(_to_world(S0, c0), existing_insertions) >= spacing]
+    if len(free0) == 0:
+        return None
+    n_max = int(len(free0) * h0 ** 2 / (0.866 * spacing ** 2))
+    if n_max < 1:
+        return None
+    gens, _ = _cvt_lloyd(free0, n_max, iters=cvt_iters, rng=rng)
+    _, nn = cKDTree(free0).query(gens)
+    sites = free0[nn]
+    clearance = _min_dist(_to_world(sites, c0), existing_insertions)
+    sites = sites[np.argsort(-clearance)]
+
+    if drop_2nd_plane:
+        n_last = normalize(planes[-1].normal)
+        o_last = np.asarray(planes[-1].origin, dtype=float)
+
+    def grow(p_start):
+        pts = [p_start]
+        num_steps = 1 if drop_2nd_plane else len(planes) - 1
+        for k in range(num_steps):
+            pl, nxt = planes[k], planes[k + 1]
+            ck = plane_samples[k + 1]
+            o, xa, ya, S, h = ck["origin"], ck["x_ax"], ck["y_ax"], ck["samples"], ck["h"]
+            # Spacing on plane k+1 against existing landings. In the angled 2-plane case
+            # the plane-1 points are not stored, so only the plane-2 landing (p2) is checked.
+            if drop_2nd_plane:
+                existing_landings = np.array([c[-1] for c in existing]).reshape(-1, 3)
+            else:
+                existing_landings = np.array([c[k + 1] for c in existing if len(c) > k + 1]).reshape(-1, 3)
+                keep = _min_dist(_to_world(S, ck), existing_landings) >= spacing
+                S = S[keep]
+            if len(S) == 0:
+                return None
+
+            dz = abs(np.dot(np.asarray(nxt.origin, dtype=float) - np.asarray(pl.origin, dtype=float),
+                            normalize(pl.normal)))
+            hw = np.array([dz * np.tan(np.radians(cfg.x_angle_max)),
+                           dz * np.tan(np.radians(cfg.y_angle_max))])
+            dep = _to_local(pts[-1][None], ck)[0]
+            lo, hi = dep - hw, dep + hw
+            gen = _constrained_lloyd(S, dep[None].copy(), lo[None], hi[None], iters=cvt_iters)[0]
+
+            in_box = np.all((S >= lo - h) & (S <= hi + h), axis=1)
+            cand = S[in_box]
+            if len(cand) == 0:
+                return None
+            order = np.argsort(np.linalg.norm(cand - gen, axis=1))
+            chosen = None
+            for c in cand[order[:max_snap_candidates]]:
+                p1 = _to_world(c[None], ck)[0]
+                if drop_2nd_plane:
+                    d = p1 - pts[-1]
+                    den = d @ n_last
+                    if abs(den) < 1e-9:
+                        continue
+                    p2 = pts[-1] + d * (((o_last - pts[-1]) @ n_last) / den)
+                    if _min_dist(p2[None], existing_landings)[0] < spacing:
+                        continue
+                    if line_is_invalid(pts[-1], p2, oar_meshes, margin, 0, []):
+                        continue
+                    if _hits_existing([(pts[-1], p2)], existing, segment_collision_margin_mm):
+                        continue
+                    chosen = p2
+                    break
+                if _min_dist(p1[None], existing_landings)[0] < spacing:
+                    continue
+                if line_is_invalid(pts[-1], p1, oar_meshes, margin, 0, []):
+                    continue
+                if _hits_existing([(pts[-1], p1)], existing, segment_collision_margin_mm):
+                    continue
+                chosen = p1
+                break
+            if chosen is None:
+                return None
+            pts.append(chosen)
+        return np.array(pts)
+
+    for p_start in _to_world(sites, c0):
+        chain = grow(p_start)
+        if chain is not None:
+            return chain
+    return None

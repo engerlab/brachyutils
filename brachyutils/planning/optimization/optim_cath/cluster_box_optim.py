@@ -18,10 +18,15 @@ from brachyutils.planning.optimization.optim_cath.moo import run_moo
 # from brachyutils.planning.optimization.optim_cath.moo_optuna import MOO_Optuna
 from brachyutils.planning.optimization.optim_cath.config_moo import Config_MOO
 
-def get_geometric_constraints(cluster_box:ClusterBox) -> Dict:
+def get_geometric_constraints(
+    cluster_box:ClusterBox,
+    num_physical_catheters: int | List[int] | None = None,
+    ) -> Dict:
     r"""
     ### Purpose:
     - To generate the geometric constraints for catheter trajectory optimization from a cluster box.
+    `num_physical_catheters` can be an int (equality) or [low, high] (range). It defaults to
+    the number of physical catheters of the cluster box.
     The geometric constraints include the following:
     1. Uniqueness constraint: only one segment from each insertion point can be selected.
     $$
@@ -84,14 +89,16 @@ def get_geometric_constraints(cluster_box:ClusterBox) -> Dict:
     for segment in cluster_box[0].values():
         segments_at_depth_0.append(f"{segment.catheter_name_id}")
 
-    if isinstance(cluster_box.num_physical_catheters, int):
-        eq_num_catheters = cluster_box.num_physical_catheters
+    if num_physical_catheters is None:
+        num_physical_catheters = cluster_box.num_physical_catheters
+    if isinstance(num_physical_catheters, int):
+        eq_num_catheters = num_physical_catheters
         min_num_catheters = None
         max_num_catheters = None
-    elif isinstance(cluster_box.num_physical_catheters, list):
+    elif isinstance(num_physical_catheters, list):
         eq_num_catheters = None
-        min_num_catheters = cluster_box.num_physical_catheters[0]
-        max_num_catheters = cluster_box.num_physical_catheters[1]
+        min_num_catheters = num_physical_catheters[0]
+        max_num_catheters = num_physical_catheters[1]
 
     constr = Constraint_Config(
         constraint_type="num_catheters",
@@ -225,7 +232,8 @@ class ClusterBoxOptim:
         self.geometric_constraint_dict = None
         self.timing_dict = None
         self.optimization_structure_names = None
-
+        # an int or a [low, high] range; the cluster box itself only holds an int
+        self.num_physical_catheters = config_cluster_box.num_physical_catheters
         self.plan = self.validate_plan_initialization(plan=plan)
         self.original_phantom = deepcopy(self.plan.phantom)
         self.optimization_structure_names = []
@@ -245,6 +253,13 @@ class ClusterBoxOptim:
         self.cluster_box = self.get_cluster_box_from_plan(
             plan= self.plan,
             config_cluster_box=config_cluster_box,)
+        # a cvt box may hold fewer catheters than requested if its capacity is reached
+        if config_cluster_box.generation_mode == "cvt":
+            fitted = self.cluster_box.num_physical_catheters
+            if isinstance(self.num_physical_catheters, list):
+                self.num_physical_catheters = [min(v, fitted) for v in self.num_physical_catheters]
+            else:
+                self.num_physical_catheters = fitted
         t1 = time()
         self.generate_dose_rates(
             plan=self.plan,
@@ -312,10 +327,13 @@ class ClusterBoxOptim:
             strict_name_match=False,
             marginInMM=config_cluster_box.box_margin_mm
         )
+        num_physical_catheters = config_cluster_box.num_physical_catheters
+        if isinstance(num_physical_catheters, list):
+            num_physical_catheters = num_physical_catheters[1]
         cluster_box = ClusterBox(
             structure_dict=mesh_dict,
             target_structure_names=target_structure_names,
-            num_physical_catheters=config_cluster_box.num_physical_catheters,
+            num_physical_catheters=num_physical_catheters,
             dose_grid_spacing=config_cluster_box.dose_grid_spacing,
             box_rotation_deg=config_cluster_box.box_rotation_deg, 
             insertion_point_spacing_mm=config_cluster_box.insertion_point_spacing_mm, 
@@ -401,7 +419,9 @@ class ClusterBoxOptim:
         These constraints are generated using get_geometric_constraints() 
         """
         if self.geometric_constraint_dict is None:
-            self.geometric_constraint_dict = get_geometric_constraints(cluster_box=cluster_box)            
+            self.geometric_constraint_dict = get_geometric_constraints(
+                cluster_box=cluster_box,
+                num_physical_catheters=self.num_physical_catheters)
             for constraint_type, geo_constraint_dict in self.geometric_constraint_dict.items():
                 print(f"setting {constraint_type} constraints")
                 optim_obj.set_constraints(constraint_config_dict=geo_constraint_dict)
@@ -457,18 +477,23 @@ problem is not solvable. if you figure it out, big ups!")
         num_physical_catheters:int|List[int]):
         r"""
         ### Purpose:
-        - To update the number of physical catheters for the cluster box and the
-        related constraint.
+        - To update the number of physical catheters (int or [low, high]) and the
+        related constraint. A tree mode cluster box stores the int, or the upper bound
+        of a range. The count of a cvt box only changes when catheters are inserted.
         """
-        self.cluster_box.num_physical_catheters = num_physical_catheters
+        self.num_physical_catheters = num_physical_catheters
+        if self.cluster_box.generation_mode == "tree":
+            self.cluster_box.num_physical_catheters = (
+                num_physical_catheters if isinstance(num_physical_catheters, int)
+                else num_physical_catheters[1])
         if isinstance(num_physical_catheters, int):
             self.geometric_constraint_dict.get(
-                "num_catheters").get("num_catheters").equal = self.cluster_box.num_physical_catheters
+                "num_catheters").get("num_catheters").equal = num_physical_catheters
         else:
             self.geometric_constraint_dict.get(
-                "num_catheters").get("num_catheters").minimum = self.cluster_box.num_physical_catheters[0]
+                "num_catheters").get("num_catheters").minimum = num_physical_catheters[0]
             self.geometric_constraint_dict.get(
-                "num_catheters").get("num_catheters").maximum = self.cluster_box.num_physical_catheters[1]
+                "num_catheters").get("num_catheters").maximum = num_physical_catheters[1]
 
         self.set_geometric_constraints(
             cluster_box=self.cluster_box,
