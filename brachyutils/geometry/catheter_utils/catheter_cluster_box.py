@@ -282,15 +282,6 @@ the segments of a chain are merged into one segment, i.e. one bendy catheter.")
             raise NotImplementedError("The capacity is only available for generation_mode='cvt'.")
         return _max_catheters(self._cvt_context["plane_samples"], self.insertion_point_spacing_mm)
 
-    def add_catheter(
-        self, seed: int | None = None
-        ) -> Literal["added", "capacity is reached", "no valid placement found"]:
-        r"""
-        ### Purpose:
-        - To insert one more catheter. Same as add_catheters(1).
-        """
-        return self.add_catheters(1, seed=seed)
-
     def add_catheters(
         self, n: int, seed: int | None = None
         ) -> Literal["added", "capacity is reached", "no valid placement found"]:

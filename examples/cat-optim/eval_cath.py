@@ -499,7 +499,7 @@ if __name__ == "__main__":
         #         ),
         "curvilinear-2":
             Config_ClusterBox(
-                num_physical_catheters=20,
+                num_physical_catheters=12,
                 dose_grid_spacing=1.0,
                 box_rotation_deg=0,
                 insertion_point_spacing_mm=5,
